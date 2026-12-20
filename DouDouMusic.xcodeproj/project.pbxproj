@@ -10,7 +10,6 @@
 		E9B8AD70D94171CF8F129BBF /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F5139743B9C745A96223949 /* AppState.swift */; };
 		4688C6A7248C8A79F7E4A383 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27289D3B3F18B2C9FBD714BA /* Assets.xcassets */; };
 		E5EDADD0E8497CC90E5BE195 /* DouDouMusicApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBF68723213D3D16686787A /* DouDouMusicApp.swift */; };
-		2EBFDB50736B9C51C8A402EB /* NowPlayingAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DACBB67F8F50BB27C61BF9E /* NowPlayingAttributes.swift */; };
 		792C5D4A940E12B309023632 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224D4FC1B07E949E25FFEEA7 /* Playlist.swift */; };
 		0B6396B2B2F80D5D3E062B57 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730842A908F58E8A3C394B32 /* Song.swift */; };
 		1F899AF0158334EE2673AF0F /* PlayerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D72BA6506BED49BC15D21C /* PlayerEngine.swift */; };
@@ -18,7 +17,6 @@
 		42617AE9C0C96747794FC064 /* HTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13D4336B8E47B77A56372F6 /* HTTPClient.swift */; };
 		9E6F7781DA922BAADE118C64 /* KuwoAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2E66ED142006D7E941FAF3 /* KuwoAPI.swift */; };
 		55A0EAEE2944675682880820 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C67A13451B790F5D988A282 /* LibraryStore.swift */; };
-		264CB8A7289166018EB49C7B /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D68921BB5BAB6747F9B2DA /* LiveActivityController.swift */; };
 		A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */; };
 		4E42566638E469CE2D710781 /* MusicResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F704B119956F7F65BE3DBEBB /* MusicResolver.swift */; };
 		3AB63873026D81353D77D48B /* NetEaseAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */; };
@@ -36,44 +34,14 @@
 		D35BD8F4E12F8318EBA13FCE /* SongListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B14232D54693C5A793EDF833 /* SongListView.swift */; };
 		60C734DE929EA219C6001D1E /* LiquidGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46668E8D33E64FABFC10636C /* LiquidGlass.swift */; };
 		A03655F7754880F9053D04CF /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F046EFF6495DC860C15CF66 /* Theme.swift */; };
-		91EAA6E7B7325DE893BD0E2E /* DouDouMusicWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF8E101637DDCC99788644E5 /* DouDouMusicWidgetBundle.swift */; };
-		9329E113B137B158FAF39894 /* NowPlayingLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38CD5A1A8511D54258F6AD92 /* NowPlayingLiveActivityWidget.swift */; };
-		B91A4F0F8F98BA024524B812 /* NowPlayingAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DACBB67F8F50BB27C61BF9E /* NowPlayingAttributes.swift */; };
-		D3CD9B9AF4EF237A6343E8D2 /* DouDouMusicWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 56B3BB82A024DC1ED7A4FD5A /* DouDouMusicWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
-
-/* Begin PBXContainerItemProxy section */
-		E70CED7DE6FEA7FF396E839D /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 453C7AB4B01AF21469452FAC /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = C3E8C4B8B5E4D5A72DB9389E;
-			remoteInfo = DouDouMusicWidget;
-		};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		C87C9A9CAE79498321E64032 /* Embed Foundation Extensions */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				D3CD9B9AF4EF237A6343E8D2 /* DouDouMusicWidget.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B3CE52D1E3A18158E5DCB6E5 /* DouDouMusic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DouDouMusic.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		56B3BB82A024DC1ED7A4FD5A /* DouDouMusicWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DouDouMusicWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1F5139743B9C745A96223949 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppState.swift"; sourceTree = "<group>"; };
 		27289D3B3F18B2C9FBD714BA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		2CBF68723213D3D16686787A /* DouDouMusicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DouDouMusicApp.swift"; sourceTree = "<group>"; };
 		D9EA5E6E6AB30EF256A011DC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
-		0DACBB67F8F50BB27C61BF9E /* NowPlayingAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NowPlayingAttributes.swift"; sourceTree = "<group>"; };
 		224D4FC1B07E949E25FFEEA7 /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Playlist.swift"; sourceTree = "<group>"; };
 		730842A908F58E8A3C394B32 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Song.swift"; sourceTree = "<group>"; };
 		F3D72BA6506BED49BC15D21C /* PlayerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayerEngine.swift"; sourceTree = "<group>"; };
@@ -81,7 +49,6 @@
 		A13D4336B8E47B77A56372F6 /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HTTPClient.swift"; sourceTree = "<group>"; };
 		6E2E66ED142006D7E941FAF3 /* KuwoAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KuwoAPI.swift"; sourceTree = "<group>"; };
 		3C67A13451B790F5D988A282 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryStore.swift"; sourceTree = "<group>"; };
-		B1D68921BB5BAB6747F9B2DA /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveActivityController.swift"; sourceTree = "<group>"; };
 		1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricsParser.swift"; sourceTree = "<group>"; };
 		F704B119956F7F65BE3DBEBB /* MusicResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MusicResolver.swift"; sourceTree = "<group>"; };
 		BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NetEaseAPI.swift"; sourceTree = "<group>"; };
@@ -99,19 +66,10 @@
 		B14232D54693C5A793EDF833 /* SongListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SongListView.swift"; sourceTree = "<group>"; };
 		46668E8D33E64FABFC10636C /* LiquidGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiquidGlass.swift"; sourceTree = "<group>"; };
 		4F046EFF6495DC860C15CF66 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Theme.swift"; sourceTree = "<group>"; };
-		FF8E101637DDCC99788644E5 /* DouDouMusicWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DouDouMusicWidgetBundle.swift"; sourceTree = "<group>"; };
-		38CD5A1A8511D54258F6AD92 /* NowPlayingLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NowPlayingLiveActivityWidget.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		EEEDF3ECD51708B3B4EF47DB /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		496137E63F33D1C6C5C1A883 /* Frameworks */ = {
+		EA8594C83D82D703505DFABE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -125,7 +83,6 @@
 			isa = PBXGroup;
 			children = (
 				7D1B2A39C8A3EC7BBCC24137 /* DouDouMusic */,
-				F21E520F3495CE8648D8E6CB /* DouDouMusicWidget */,
 				E8B77B4240F92D061BFD9B36 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -134,7 +91,6 @@
 			isa = PBXGroup;
 			children = (
 				B3CE52D1E3A18158E5DCB6E5 /* DouDouMusic.app */,
-				56B3BB82A024DC1ED7A4FD5A /* DouDouMusicWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -165,7 +121,6 @@
 		5DC3E218BFA19DD4A1D3A211 /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				0DACBB67F8F50BB27C61BF9E /* NowPlayingAttributes.swift */,
 				224D4FC1B07E949E25FFEEA7 /* Playlist.swift */,
 				730842A908F58E8A3C394B32 /* Song.swift */,
 			);
@@ -187,7 +142,6 @@
 				A13D4336B8E47B77A56372F6 /* HTTPClient.swift */,
 				6E2E66ED142006D7E941FAF3 /* KuwoAPI.swift */,
 				3C67A13451B790F5D988A282 /* LibraryStore.swift */,
-				B1D68921BB5BAB6747F9B2DA /* LiveActivityController.swift */,
 				1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */,
 				F704B119956F7F65BE3DBEBB /* MusicResolver.swift */,
 				BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */,
@@ -232,15 +186,6 @@
 			path = Theme;
 			sourceTree = "<group>";
 		};
-		F21E520F3495CE8648D8E6CB /* DouDouMusicWidget */ = {
-			isa = PBXGroup;
-			children = (
-				FF8E101637DDCC99788644E5 /* DouDouMusicWidgetBundle.swift */,
-				38CD5A1A8511D54258F6AD92 /* NowPlayingLiveActivityWidget.swift */,
-			);
-			path = DouDouMusicWidget;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -248,37 +193,18 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = AC676CC87B800B6BA6FC3419 /* Build configuration list for PBXNativeTarget "DouDouMusic" */;
 			buildPhases = (
-				4A64BC166515891553C90354 /* Sources */,
-				EEEDF3ECD51708B3B4EF47DB /* Frameworks */,
-				051F8747036F35E2F96E7DB2 /* Resources */,
-				C87C9A9CAE79498321E64032 /* Embed Foundation Extensions */,
+				80DAA310FC779194862C0D32 /* Sources */,
+				EA8594C83D82D703505DFABE /* Frameworks */,
+				16B6DB84760A9CCAF0F0E448 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				CBB7EB6CF9E57179C0A2E777 /* PBXTargetDependency */,
 			);
 			name = DouDouMusic;
 			productName = DouDouMusic;
 			productReference = B3CE52D1E3A18158E5DCB6E5 /* DouDouMusic.app */;
 			productType = "com.apple.product-type.application";
-		};
-		C3E8C4B8B5E4D5A72DB9389E /* DouDouMusicWidget */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 38C01A666593BEB72E744D81 /* Build configuration list for PBXNativeTarget "DouDouMusicWidget" */;
-			buildPhases = (
-				EA058AED838D825CE764653D /* Sources */,
-				496137E63F33D1C6C5C1A883 /* Frameworks */,
-				99E046D1957F23DCB949AF5D /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = DouDouMusicWidget;
-			productName = DouDouMusicWidget;
-			productReference = 56B3BB82A024DC1ED7A4FD5A /* DouDouMusicWidget.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -291,9 +217,6 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					A294400AA7D6FC0D977AAA20 = {
-						CreatedOnToolsVersion = 26.0;
-					};
-					C3E8C4B8B5E4D5A72DB9389E = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -313,13 +236,12 @@
 			projectRoot = "";
 			targets = (
 				A294400AA7D6FC0D977AAA20 /* DouDouMusic */,
-				C3E8C4B8B5E4D5A72DB9389E /* DouDouMusicWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		051F8747036F35E2F96E7DB2 /* Resources */ = {
+		16B6DB84760A9CCAF0F0E448 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -327,23 +249,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		99E046D1957F23DCB949AF5D /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		4A64BC166515891553C90354 /* Sources */ = {
+		80DAA310FC779194862C0D32 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				E9B8AD70D94171CF8F129BBF /* AppState.swift in Sources */,
 				E5EDADD0E8497CC90E5BE195 /* DouDouMusicApp.swift in Sources */,
-				2EBFDB50736B9C51C8A402EB /* NowPlayingAttributes.swift in Sources */,
 				792C5D4A940E12B309023632 /* Playlist.swift in Sources */,
 				0B6396B2B2F80D5D3E062B57 /* Song.swift in Sources */,
 				1F899AF0158334EE2673AF0F /* PlayerEngine.swift in Sources */,
@@ -351,7 +265,6 @@
 				42617AE9C0C96747794FC064 /* HTTPClient.swift in Sources */,
 				9E6F7781DA922BAADE118C64 /* KuwoAPI.swift in Sources */,
 				55A0EAEE2944675682880820 /* LibraryStore.swift in Sources */,
-				264CB8A7289166018EB49C7B /* LiveActivityController.swift in Sources */,
 				A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */,
 				4E42566638E469CE2D710781 /* MusicResolver.swift in Sources */,
 				3AB63873026D81353D77D48B /* NetEaseAPI.swift in Sources */,
@@ -372,25 +285,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		EA058AED838D825CE764653D /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				91EAA6E7B7325DE893BD0E2E /* DouDouMusicWidgetBundle.swift in Sources */,
-				9329E113B137B158FAF39894 /* NowPlayingLiveActivityWidget.swift in Sources */,
-				B91A4F0F8F98BA024524B812 /* NowPlayingAttributes.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXSourcesBuildPhase section */
-
-/* Begin PBXTargetDependency section */
-		CBB7EB6CF9E57179C0A2E777 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = C3E8C4B8B5E4D5A72DB9389E /* DouDouMusicWidget */;
-			targetProxy = E70CED7DE6FEA7FF396E839D /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		0CB4A27DEF59A60DC40AB7EF /* Debug */ = {
@@ -525,7 +420,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -552,63 +447,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.3.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
-		C96F31C0FC17F9BABE5E49D0 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = DouDouMusicWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.2.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID).widget";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		BCBFEEE11C2218E569483756 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = DouDouMusicWidget/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 1.2.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID).widget";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_STRICT_CONCURRENCY = minimal;
@@ -634,15 +475,6 @@
 			buildConfigurations = (
 				777839BE0E49AD4E129FDC4F /* Debug */,
 				2605380CFC46F3BAC04F5B0A /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		38C01A666593BEB72E744D81 /* Build configuration list for PBXNativeTarget "DouDouMusicWidget" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				C96F31C0FC17F9BABE5E49D0 /* Debug */,
-				BCBFEEE11C2218E569483756 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

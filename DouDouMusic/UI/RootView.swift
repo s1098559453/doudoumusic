@@ -38,17 +38,6 @@ struct RootView: View {
                 library.recordPlay(song)
             }
         }
-        // 灵动岛 / 锁屏卡片点按：doudoumusic://nowplaying → 打开全屏播放页
-        .onOpenURL { url in
-            handleIncomingURL(url)
-        }
-    }
-
-    private func handleIncomingURL(_ url: URL) {
-        guard url.scheme == "doudoumusic" else { return }
-        if url.host == "nowplaying" || url.path == "/nowplaying" {
-            app.showNowPlaying = true
-        }
     }
 }
 

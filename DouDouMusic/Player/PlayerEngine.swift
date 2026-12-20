@@ -51,8 +51,6 @@ final class PlayerEngine: NSObject, ObservableObject {
     private var consecutiveFailures = 0
     private var nowPlayingInfo: [String: Any]?
     private var artworkForNowPlaying: MPMediaItemArtwork?
-    private var liveActivityArtwork: Data?
-    private var lastLiveActivityKey: String?
 
     override init() {
         super.init()
@@ -84,7 +82,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         } else if player.currentItem == nil {
             loadCurrent(autoPlay: true)
         } else {
-            player.play()
+            beginPlayback()
         }
     }
 
@@ -93,8 +91,14 @@ final class PlayerEngine: NSObject, ObservableObject {
         if player.currentItem == nil {
             loadCurrent(autoPlay: true)
         } else {
-            player.play()
+            beginPlayback()
         }
+    }
+
+    /// 每次起播前激活播放音频会话，确保锁屏 / 灵动岛的「系统正在播放」通道处于活跃状态
+    private func beginPlayback() {
+        try? AVAudioSession.sharedInstance().setActive(true)
+        player.play()
     }
 
     func pause() {
@@ -242,7 +246,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         isLoading = false
         consecutiveFailures = 0
         if autoPlay {
-            player.play()
+            beginPlayback()
             isPlaying = true
         }
         updateNowPlaying()
@@ -386,7 +390,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         guard let item, item === player.currentItem else { return }
         if repeatMode == .one {
             player.seek(to: .zero)
-            player.play()
+            beginPlayback()
             isPlaying = true
             updateNowPlaying()
         } else {
@@ -424,7 +428,7 @@ final class PlayerEngine: NSObject, ObservableObject {
             isPlaying = false
         case .ended:
             if shouldResume, current != nil {
-                player.play()
+                beginPlayback()
             }
         @unknown default:
             break
@@ -475,51 +479,40 @@ final class PlayerEngine: NSObject, ObservableObject {
             nowPlayingInfo = nil
             center.nowPlayingInfo = nil
             center.playbackState = .stopped
-            lastLiveActivityKey = nil
-            liveActivityArtwork = nil
-            LiveActivityController.shared.sync(song: nil, isPlaying: false, artworkData: nil)
             return
         }
+        let totalDuration = duration > 0 ? duration : song.duration
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title,
             MPMediaItemPropertyArtist: song.artist,
             MPMediaItemPropertyAlbumTitle: song.album,
-            MPMediaItemPropertyPlaybackDuration: duration > 0 ? duration : song.duration,
+            MPMediaItemPropertyPlaybackDuration: totalDuration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
+            MPNowPlayingInfoPropertyIsLiveStream: false,
         ]
         if let artworkForNowPlaying {
             info[MPMediaItemPropertyArtwork] = artworkForNowPlaying
         }
         nowPlayingInfo = info
         center.nowPlayingInfo = info
-        // playbackState 让系统把本 App 认作「正在播放」的归属应用
+        // 只走系统「正在播放」通道：锁屏卡片 / 灵动岛由系统统一渲染，不再额外挂实时活动
         center.playbackState = isPlaying ? .playing : .paused
-
-        // 灵动岛 / 锁屏实时活动：系统媒体卡片之外，额外挂一张豆豆音乐卡片，
-        // 点按卡片通过 doudoumusic://nowplaying 直接回到本 App 的播放页
-        let key = "\(song.id)|\(isPlaying)"
-        if key != lastLiveActivityKey {
-            lastLiveActivityKey = key
-            LiveActivityController.shared.sync(song: song, isPlaying: isPlaying, artworkData: liveActivityArtwork)
-        }
 
         guard let coverURL = song.coverURL else { return }
         let songID = song.id
         Task { [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: coverURL) else { return }
+            guard let (data, _) = try? await URLSession.shared.data(from: coverURL),
+                  let image = UIImage(data: data) else { return }
+            let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
             guard let self, self.current?.id == songID else { return }
-            self.liveActivityArtwork = data
-            if let image = UIImage(data: data) {
-                let artwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                self.artworkForNowPlaying = artwork
-                var updated = self.nowPlayingInfo ?? info
-                updated[MPMediaItemPropertyArtwork] = artwork
-                self.nowPlayingInfo = updated
-                MPNowPlayingInfoCenter.default().nowPlayingInfo = updated
-            }
-            LiveActivityController.shared.sync(song: song, isPlaying: self.isPlaying, artworkData: data)
+            self.artworkForNowPlaying = artwork
+            var updated = self.nowPlayingInfo ?? info
+            updated[MPMediaItemPropertyArtwork] = artwork
+            self.nowPlayingInfo = updated
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = updated
         }
     }
 

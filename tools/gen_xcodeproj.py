@@ -1,23 +1,14 @@
 #!/usr/bin/env python3
-"""扫描源码树，生成 DouDouMusic.xcodeproj/project.pbxproj（objectVersion 56）。
-
-两个 target：
-  - DouDouMusic（App）
-  - DouDouMusicWidget（WidgetKit 扩展：灵动岛 / 锁屏实时活动；嵌入 App 的 PlugIns/）
-Bundle ID 用项目级变量 DOUDOU_BUNDLE_ID 派生：App = $(DOUDOU_BUNDLE_ID)，扩展 = $(DOUDOU_BUNDLE_ID).widget。
-"""
+"""扫描源码树，生成 DouDouMusic.xcodeproj/project.pbxproj（单 App target，objectVersion 56）。"""
 import hashlib
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = "DouDouMusic"
-WIDGET = "DouDouMusicWidget"
-APP_SRC = os.path.join(ROOT, APP)
-WIDGET_SRC = os.path.join(ROOT, WIDGET)
+SRC = os.path.join(ROOT, APP)
 PROJ = os.path.join(ROOT, APP + ".xcodeproj")
 DEFAULT_BUNDLE_ID = "com.doudou.music"
 DEPLOYMENT = "17.0"
-SHARED_WIDGET_FILES = ["Models/NowPlayingAttributes.swift"]
 
 try:
     VERSION = open(os.path.join(ROOT, "VERSION"), encoding="utf-8").read().strip() or "1.0.0"
@@ -34,29 +25,17 @@ PROJECT_ID = uid("project", APP)
 MAIN_GROUP = uid("group", "__main__")
 PRODUCTS_GROUP = uid("group", "__products__")
 APP_GROUP = uid("group", "src")
-WIDGET_GROUP = uid("group", "widgetsrc")
 APP_PRODUCT = uid("product", APP)
-WIDGET_PRODUCT = uid("product", WIDGET)
-APP_SOURCES = uid("phase", "app", "sources")
-APP_FRAMEWORKS = uid("phase", "app", "frameworks")
-APP_RESOURCES = uid("phase", "app", "resources")
-APP_EMBED = uid("phase", "app", "embed")
-WIDGET_SOURCES = uid("phase", "widget", "sources")
-WIDGET_FRAMEWORKS = uid("phase", "widget", "frameworks")
-WIDGET_RESOURCES = uid("phase", "widget", "resources")
+APP_SOURCES = uid("phase", "sources")
+APP_FRAMEWORKS = uid("phase", "frameworks")
+APP_RESOURCES = uid("phase", "resources")
 APP_TARGET = uid("target", APP)
-WIDGET_TARGET = uid("target", WIDGET)
-APP_DEP = uid("dependency", APP, WIDGET)
-APP_DEP_PROXY = uid("proxy", APP, WIDGET)
 PROJ_CONFIG_LIST = uid("configlist", "project")
 APP_CONFIG_LIST = uid("configlist", "app")
-WIDGET_CONFIG_LIST = uid("configlist", "widget")
 PROJ_DEBUG = uid("config", "project", "debug")
 PROJ_RELEASE = uid("config", "project", "release")
 APP_DEBUG = uid("config", "app", "debug")
 APP_RELEASE = uid("config", "app", "release")
-WIDGET_DEBUG = uid("config", "widget", "debug")
-WIDGET_RELEASE = uid("config", "widget", "release")
 
 
 def file_type(rel):
@@ -78,7 +57,7 @@ def collect(base):
                 files.append(os.path.relpath(os.path.join(dirpath, d), base).replace("\\", "/"))
         dirnames[:] = sorted(d for d in all_dirs if not d.endswith(".xcassets"))
         for fn in sorted(filenames):
-            if fn == ".DS_Store":
+            if fn in (".DS_Store",):
                 continue
             files.append(os.path.relpath(os.path.join(dirpath, fn), base).replace("\\", "/"))
     return sorted(set(files))
@@ -102,88 +81,55 @@ def build_tree(files):
 
 
 def main():
-    app_files = collect(APP_SRC)
-    widget_files = [f for f in collect(WIDGET_SRC) if not f.endswith("Info.plist")]
-    app_tree = build_tree(app_files)
-    widget_tree = build_tree(widget_files)
+    app_files = collect(SRC)
+    tree = build_tree(app_files)
 
     build_files = []
     file_refs = []
     group_blocks = []
-    app_source_ids = []
-    app_resource_ids = []
-    widget_source_ids = []
+    source_ids = []
+    resource_ids = []
 
-    def ref_id(base, rel):
-        return uid("fileref", base, rel)
+    def ref_id(rel):
+        return uid("fileref", APP, rel)
 
-    def add_file_refs(base, files):
-        for rel in files:
-            name = os.path.basename(rel)
-            ft = file_type(rel)
-            fid = ref_id(base, rel)
-            file_refs.append(
-                f"\t\t{fid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {ft}; path = \"{name}\"; sourceTree = \"<group>\"; }};"
-            )
-
-    def add_group_blocks(base, tree, root_group_id, root_name):
-        for d, node in tree.items():
-            gid = root_group_id if d == "" else uid("group", base, d)
-            children = []
-            for sub in sorted(node["dirs"]):
-                children.append(f"\t\t\t\t{uid('group', base, sub)} /* {os.path.basename(sub)} */,")
-            for rel in sorted(node["files"]):
-                children.append(f"\t\t\t\t{ref_id(base, rel)} /* {os.path.basename(rel)} */,")
-            path = root_name if d == "" else os.path.basename(d)
-            group_blocks.append(
-                f"\t\t{gid} /* {os.path.basename(path)} */ = {{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n"
-                + "\n".join(children)
-                + "\n\t\t\t);\n\t\t\tpath = "
-                + path
-                + ";\n\t\t\tsourceTree = \"<group>\";\n\t\t};"
-            )
-
-    add_file_refs(APP, app_files)
-    add_file_refs(WIDGET, widget_files)
-    add_group_blocks(APP, app_tree, APP_GROUP, APP)
-    add_group_blocks(WIDGET, widget_tree, WIDGET_GROUP, WIDGET)
-
-    # App 的 Sources / Resources
     for rel in app_files:
         name = os.path.basename(rel)
-        fid = ref_id(APP, rel)
+        ft = file_type(rel)
+        fid = ref_id(rel)
+        file_refs.append(
+            f"\t\t{fid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {ft}; path = \"{name}\"; sourceTree = \"<group>\"; }};"
+        )
+
+    for d, node in tree.items():
+        gid = APP_GROUP if d == "" else uid("group", APP, d)
+        children = []
+        for sub in sorted(node["dirs"]):
+            children.append(f"\t\t\t\t{uid('group', APP, sub)} /* {os.path.basename(sub)} */,")
+        for rel in sorted(node["files"]):
+            children.append(f"\t\t\t\t{ref_id(rel)} /* {os.path.basename(rel)} */,")
+        path = APP if d == "" else os.path.basename(d)
+        group_blocks.append(
+            f"\t\t{gid} /* {os.path.basename(path)} */ = {{\n\t\t\tisa = PBXGroup;\n\t\t\tchildren = (\n"
+            + "\n".join(children)
+            + "\n\t\t\t);\n\t\t\tpath = "
+            + path
+            + ";\n\t\t\tsourceTree = \"<group>\";\n\t\t};"
+        )
+
+    for rel in app_files:
+        name = os.path.basename(rel)
+        fid = ref_id(rel)
         if rel.endswith(".swift"):
             bid = uid("buildfile", APP, rel)
             build_files.append(f"\t\t{bid} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {fid} /* {name} */; }};")
-            app_source_ids.append(f"\t\t\t\t{bid} /* {name} in Sources */,")
+            source_ids.append(f"\t\t\t\t{bid} /* {name} in Sources */,")
         elif rel.endswith(".xcassets"):
             bid = uid("buildfile", APP, rel)
             build_files.append(f"\t\t{bid} /* {name} in Resources */ = {{isa = PBXBuildFile; fileRef = {fid} /* {name} */; }};")
-            app_resource_ids.append(f"\t\t\t\t{bid} /* {name} in Resources */,")
+            resource_ids.append(f"\t\t\t\t{bid} /* {name} in Resources */,")
 
-    # Widget 的 Sources：自己的文件 + 共享的 NowPlayingAttributes.swift
-    for rel in widget_files:
-        if not rel.endswith(".swift"):
-            continue
-        name = os.path.basename(rel)
-        fid = ref_id(WIDGET, rel)
-        bid = uid("buildfile", WIDGET, rel)
-        build_files.append(f"\t\t{bid} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {fid} /* {name} */; }};")
-        widget_source_ids.append(f"\t\t\t\t{bid} /* {name} in Sources */,")
-    for rel in SHARED_WIDGET_FILES:
-        name = os.path.basename(rel)
-        fid = ref_id(APP, rel)
-        bid = uid("buildfile", WIDGET, "shared", rel)
-        build_files.append(f"\t\t{bid} /* {name} in Sources */ = {{isa = PBXBuildFile; fileRef = {fid} /* {name} */; }};")
-        widget_source_ids.append(f"\t\t\t\t{bid} /* {name} in Sources */,")
-
-    # App 嵌入 Widget 扩展（PlugIns/）
-    embed_bid = uid("buildfile", "embed", WIDGET)
-    build_files.append(
-        f"\t\t{embed_bid} /* {WIDGET}.appex in Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = {WIDGET_PRODUCT} /* {WIDGET}.appex */; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};"
-    )
-
-    common_project_settings = f"""				ALWAYS_SEARCH_USER_PATHS = NO;
+    common = f"""				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
@@ -228,7 +174,7 @@ def main():
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;"""
 
-    app_settings = f"""				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    setting = f"""				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = {BUILD_NUMBER};
@@ -250,28 +196,6 @@ def main():
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;"""
 
-    widget_settings = f"""				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = {BUILD_NUMBER};
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = {WIDGET}/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = {DEPLOYMENT};
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = {VERSION};
-				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID).widget";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = minimal;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;"""
-
     pbx = f"""// !$*UTF8*$!
 {{
 	archiveVersion = 1;
@@ -284,45 +208,13 @@ def main():
 {chr(10).join(build_files)}
 /* End PBXBuildFile section */
 
-/* Begin PBXContainerItemProxy section */
-		{APP_DEP_PROXY} /* PBXContainerItemProxy */ = {{
-			isa = PBXContainerItemProxy;
-			containerPortal = {PROJECT_ID} /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = {WIDGET_TARGET};
-			remoteInfo = {WIDGET};
-		}};
-/* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		{APP_EMBED} /* Embed Foundation Extensions */ = {{
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "";
-			dstSubfolderSpec = 13;
-			files = (
-				{embed_bid} /* {WIDGET}.appex in Embed Foundation Extensions */,
-			);
-			name = "Embed Foundation Extensions";
-			runOnlyForDeploymentPostprocessing = 0;
-		}};
-/* End PBXCopyFilesBuildPhase section */
-
 /* Begin PBXFileReference section */
 		{APP_PRODUCT} /* {APP}.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = {APP}.app; sourceTree = BUILT_PRODUCTS_DIR; }};
-		{WIDGET_PRODUCT} /* {WIDGET}.appex */ = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = {WIDGET}.appex; sourceTree = BUILT_PRODUCTS_DIR; }};
 {chr(10).join(file_refs)}
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		{APP_FRAMEWORKS} /* Frameworks */ = {{
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		}};
-		{WIDGET_FRAMEWORKS} /* Frameworks */ = {{
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -336,7 +228,6 @@ def main():
 			isa = PBXGroup;
 			children = (
 				{APP_GROUP} /* {APP} */,
-				{WIDGET_GROUP} /* {WIDGET} */,
 				{PRODUCTS_GROUP} /* Products */,
 			);
 			sourceTree = "<group>";
@@ -345,7 +236,6 @@ def main():
 			isa = PBXGroup;
 			children = (
 				{APP_PRODUCT} /* {APP}.app */,
-				{WIDGET_PRODUCT} /* {WIDGET}.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -361,34 +251,15 @@ def main():
 				{APP_SOURCES} /* Sources */,
 				{APP_FRAMEWORKS} /* Frameworks */,
 				{APP_RESOURCES} /* Resources */,
-				{APP_EMBED} /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				{APP_DEP} /* PBXTargetDependency */,
 			);
 			name = {APP};
 			productName = {APP};
 			productReference = {APP_PRODUCT} /* {APP}.app */;
 			productType = "com.apple.product-type.application";
-		}};
-		{WIDGET_TARGET} /* {WIDGET} */ = {{
-			isa = PBXNativeTarget;
-			buildConfigurationList = {WIDGET_CONFIG_LIST} /* Build configuration list for PBXNativeTarget "{WIDGET}" */;
-			buildPhases = (
-				{WIDGET_SOURCES} /* Sources */,
-				{WIDGET_FRAMEWORKS} /* Frameworks */,
-				{WIDGET_RESOURCES} /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = {WIDGET};
-			productName = {WIDGET};
-			productReference = {WIDGET_PRODUCT} /* {WIDGET}.appex */;
-			productType = "com.apple.product-type.app-extension";
 		}};
 /* End PBXNativeTarget section */
 
@@ -401,9 +272,6 @@ def main():
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {{
 					{APP_TARGET} = {{
-						CreatedOnToolsVersion = 26.0;
-					}};
-					{WIDGET_TARGET} = {{
 						CreatedOnToolsVersion = 26.0;
 					}};
 				}};
@@ -423,7 +291,6 @@ def main():
 			projectRoot = "";
 			targets = (
 				{APP_TARGET} /* {APP} */,
-				{WIDGET_TARGET} /* {WIDGET} */,
 			);
 		}};
 /* End PBXProject section */
@@ -433,14 +300,7 @@ def main():
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-{chr(10).join(app_resource_ids)}
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		}};
-		{WIDGET_RESOURCES} /* Resources */ = {{
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+{chr(10).join(resource_ids)}
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
@@ -451,33 +311,17 @@ def main():
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-{chr(10).join(app_source_ids)}
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		}};
-		{WIDGET_SOURCES} /* Sources */ = {{
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-{chr(10).join(widget_source_ids)}
+{chr(10).join(source_ids)}
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		{APP_DEP} /* PBXTargetDependency */ = {{
-			isa = PBXTargetDependency;
-			target = {WIDGET_TARGET} /* {WIDGET} */;
-			targetProxy = {APP_DEP_PROXY} /* PBXContainerItemProxy */;
-		}};
-/* End PBXTargetDependency section */
-
 /* Begin XCBuildConfiguration section */
 		{PROJ_DEBUG} /* Debug */ = {{
 			isa = XCBuildConfiguration;
 			buildSettings = {{
-{common_project_settings}
+{common}
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -495,7 +339,7 @@ def main():
 		{PROJ_RELEASE} /* Release */ = {{
 			isa = XCBuildConfiguration;
 			buildSettings = {{
-{common_project_settings}
+{common}
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -507,28 +351,14 @@ def main():
 		{APP_DEBUG} /* Debug */ = {{
 			isa = XCBuildConfiguration;
 			buildSettings = {{
-{app_settings}
+{setting}
 			}};
 			name = Debug;
 		}};
 		{APP_RELEASE} /* Release */ = {{
 			isa = XCBuildConfiguration;
 			buildSettings = {{
-{app_settings}
-			}};
-			name = Release;
-		}};
-		{WIDGET_DEBUG} /* Debug */ = {{
-			isa = XCBuildConfiguration;
-			buildSettings = {{
-{widget_settings}
-			}};
-			name = Debug;
-		}};
-		{WIDGET_RELEASE} /* Release */ = {{
-			isa = XCBuildConfiguration;
-			buildSettings = {{
-{widget_settings}
+{setting}
 			}};
 			name = Release;
 		}};
@@ -549,15 +379,6 @@ def main():
 			buildConfigurations = (
 				{APP_DEBUG} /* Debug */,
 				{APP_RELEASE} /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		}};
-		{WIDGET_CONFIG_LIST} /* Build configuration list for PBXNativeTarget "{WIDGET}" */ = {{
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				{WIDGET_DEBUG} /* Debug */,
-				{WIDGET_RELEASE} /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -657,8 +478,7 @@ def main():
         fh.write('<?xml version="1.0" encoding="UTF-8"?>\n<Workspace version="1.0">\n   <FileRef location="self:"></FileRef>\n</Workspace>\n')
 
     print(f"pbxproj -> {os.path.join(PROJ, 'project.pbxproj')}")
-    print(f"version={VERSION} app_files={len(app_files)} app_sources={len(app_source_ids)} app_resources={len(app_resource_ids)}")
-    print(f"widget_files={len(widget_files)} widget_sources={len(widget_source_ids)}")
+    print(f"version={VERSION} app_files={len(app_files)} sources={len(source_ids)} resources={len(resource_ids)}")
 
 
 if __name__ == "__main__":

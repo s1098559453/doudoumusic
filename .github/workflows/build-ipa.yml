@@ -109,10 +109,10 @@ jobs:
               --title "豆豆音乐 v$V" \
               --notes "豆豆音乐 v$V（未签名 IPA，用自签工具重签后安装）
 
-          - 新增：桌面端「Releases」页可直接下载本版本 IPA（DouDouMusic-$V-unsigned.ipa）
-          - 新增：播放器校验直链体积，VIP 试听片段自动跳过
-          - 修复：歌词居中/自动滚动、全屏播放页返回与进度条
-          - 新增：设置里填网易云 Cookie 可解锁 VIP 完整播放"
+          - 新增：播放页重做，参考酷狗布局（返回 / 歌名·歌手 / 设置、封面或歌词、进度带时间、完整控制区、收藏/下载/队列）
+          - 修复：播放页顶栏按钮被裁掉、进度条时间不显示、歌名错位
+          - 修复：锁屏与灵动岛重复卡片；改为只走系统正在播放通道（MPNowPlayingInfoCenter / MPRemoteCommandCenter）
+          - 保留：免 VIP 替代版、下载 MP3（自选目录）、左右滑动切 Tab、全屏页右滑返回"
           fi
           gh release view "$TAG" --json url -q .url
 
