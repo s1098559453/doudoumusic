@@ -13,6 +13,7 @@
 		792C5D4A940E12B309023632 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224D4FC1B07E949E25FFEEA7 /* Playlist.swift */; };
 		0B6396B2B2F80D5D3E062B57 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730842A908F58E8A3C394B32 /* Song.swift */; };
 		1F899AF0158334EE2673AF0F /* PlayerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D72BA6506BED49BC15D21C /* PlayerEngine.swift */; };
+		9FBBD3B4D84B2175A8B22C8C /* BuiltInMusicSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B63D500BE12ADEB93EC6AD4 /* BuiltInMusicSources.swift */; };
 		6671B2512C48DB401DD4DC20 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F4F88F512054D762C29E7A /* DownloadManager.swift */; };
 		42617AE9C0C96747794FC064 /* HTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13D4336B8E47B77A56372F6 /* HTTPClient.swift */; };
 		52029682D0AD2529CD7A6642 /* ImportSourceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C500FF43BA813412D09FB2 /* ImportSourceManager.swift */; };
@@ -49,6 +50,7 @@
 		224D4FC1B07E949E25FFEEA7 /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Playlist.swift"; sourceTree = "<group>"; };
 		730842A908F58E8A3C394B32 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Song.swift"; sourceTree = "<group>"; };
 		F3D72BA6506BED49BC15D21C /* PlayerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayerEngine.swift"; sourceTree = "<group>"; };
+		2B63D500BE12ADEB93EC6AD4 /* BuiltInMusicSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BuiltInMusicSources.swift"; sourceTree = "<group>"; };
 		97F4F88F512054D762C29E7A /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager.swift"; sourceTree = "<group>"; };
 		A13D4336B8E47B77A56372F6 /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HTTPClient.swift"; sourceTree = "<group>"; };
 		53C500FF43BA813412D09FB2 /* ImportSourceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImportSourceManager.swift"; sourceTree = "<group>"; };
@@ -146,6 +148,7 @@
 		6709E32A12D74C131BB01C0A /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				2B63D500BE12ADEB93EC6AD4 /* BuiltInMusicSources.swift */,
 				97F4F88F512054D762C29E7A /* DownloadManager.swift */,
 				A13D4336B8E47B77A56372F6 /* HTTPClient.swift */,
 				53C500FF43BA813412D09FB2 /* ImportSourceManager.swift */,
@@ -273,6 +276,7 @@
 				792C5D4A940E12B309023632 /* Playlist.swift in Sources */,
 				0B6396B2B2F80D5D3E062B57 /* Song.swift in Sources */,
 				1F899AF0158334EE2673AF0F /* PlayerEngine.swift in Sources */,
+				9FBBD3B4D84B2175A8B22C8C /* BuiltInMusicSources.swift in Sources */,
 				6671B2512C48DB401DD4DC20 /* DownloadManager.swift in Sources */,
 				42617AE9C0C96747794FC064 /* HTTPClient.swift in Sources */,
 				52029682D0AD2529CD7A6642 /* ImportSourceManager.swift in Sources */,
@@ -436,7 +440,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -463,7 +467,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

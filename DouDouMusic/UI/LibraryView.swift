@@ -52,7 +52,7 @@ struct LibraryView: View {
                 Text("我的音乐")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
-                Text("收藏、歌单和最近听过的歌 · v1.5.0")
+                Text("收藏、歌单和最近听过的歌 · v1.6.0")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.52))
             }

@@ -45,6 +45,7 @@ struct SettingsView: View {
                     VStack(spacing: 16) {
                         qualityCard
                         aboutCard
+                        builtInSourcesCard
                         downloadCard
                         importCard
                         vipCard
@@ -111,6 +112,44 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
             Text("优先按所选码率向网易云取原版直链；取不到时自动降到 128K，再尝试酷我同歌手原版与导入的 .js 音源。")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.45))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: 24)
+    }
+
+    // MARK: - 内置播放音源
+
+    private var builtInSourcesCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "antenna.radiowaves.left.and.right")
+                    .foregroundStyle(Theme.accent3)
+                Text("内置播放音源")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+            }
+            ForEach(Array(BuiltInMusicSources.all.enumerated()), id: \.element.id) { index, source in
+                HStack(alignment: .top, spacing: 8) {
+                    Text("\(index + 1)")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.background)
+                        .frame(width: 18, height: 18)
+                        .background(Color.white, in: Circle())
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(source.name)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.white)
+                        Text(source.detail)
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.48))
+                    }
+                }
+            }
+            Text("搜索、榜单、歌词等主界面信息仍来自网易云；播放与下载直链只走上面的内置音源，不再直接走网易云 / 酷我播放解析。依次尝试直到拿到原版完整音源，全部失败就暂停。")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)
@@ -267,7 +306,7 @@ struct SettingsView: View {
                 Text("作者：曹逗逗")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent2)
-                Text("版本 1.5.0 · iOS 26+ 液态玻璃界面")
+                Text("版本 1.6.0 · iOS 26+ 液态玻璃界面")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text("网易云曲库 · 酷我兜底 · 免费听歌")

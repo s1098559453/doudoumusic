@@ -394,6 +394,7 @@ final class PlayerEngine: NSObject, ObservableObject {
     private func refreshNowPlayingProgress() {
         let center = MPNowPlayingInfoCenter.default()
         guard current != nil, var info = nowPlayingInfo else { return }
+        UIApplication.shared.beginReceivingRemoteControlEvents()
         let total = duration > 0 ? duration : (current?.duration ?? 0)
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
         info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
@@ -506,6 +507,7 @@ final class PlayerEngine: NSObject, ObservableObject {
 
     private func updateNowPlaying() {
         let center = MPNowPlayingInfoCenter.default()
+        UIApplication.shared.beginReceivingRemoteControlEvents()
         guard let song = current else {
             artworkForNowPlaying = nil
             nowPlayingInfo = nil
@@ -525,6 +527,8 @@ final class PlayerEngine: NSObject, ObservableObject {
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyIsLiveStream: false,
             MPNowPlayingInfoPropertyExternalContentIdentifier: song.id,
+            MPNowPlayingInfoPropertyPlaybackQueueIndex: max(queueIndex, 0),
+            MPNowPlayingInfoPropertyPlaybackQueueCount: max(queue.count, 1),
         ]
         if let artworkForNowPlaying {
             info[MPMediaItemPropertyArtwork] = artworkForNowPlaying
