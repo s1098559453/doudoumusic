@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// 正在播放页：封面/歌词切换、进度拖动、歌词逐行滚动
 struct NowPlayingView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
@@ -13,18 +14,18 @@ struct NowPlayingView: View {
         ZStack {
             NowPlayingBackground(song: player.current)
             GeometryReader { geometry in
-                let side = min(geometry.size.width - 56, 350)
+                let side = min(geometry.size.width - 48, 340)
                 VStack(spacing: 0) {
                     if let song = player.current {
                         topBar(song)
-                        Spacer(minLength: 10)
+                        Spacer(minLength: 8)
                         if showLyrics {
                             lyricsPanel
-                                .frame(height: side + 24)
+                                .frame(height: side + 20)
                         } else {
                             artworkPanel(song, side: side)
                         }
-                        Spacer(minLength: 10)
+                        Spacer(minLength: 8)
                         progressSection
                         controlsSection
                         bottomRow(song)
@@ -36,12 +37,20 @@ struct NowPlayingView: View {
                         Spacer()
                     }
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 6)
-                .padding(.bottom, 10)
+                .padding(.horizontal, 20)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
             }
         }
         .preferredColorScheme(.dark)
+        .gesture(
+            DragGesture(minimumDistance: 30)
+                .onEnded { value in
+                    if value.translation.height > 90 { app.showNowPlaying = false }
+                }
+        )
+        // 防止 iOS 27 全屏 sheet 默认的上滑手势吃掉/顶掉顶部栏：把整页声明为不可下拉关闭，返回只走按钮
+        .interactiveDismissDisabled(true)
         .sheet(isPresented: $app.showQueue) {
             QueueView()
                 .presentationDetents([.medium, .large])
@@ -55,25 +64,28 @@ struct NowPlayingView: View {
             Button {
                 app.showNowPlaying = false
             } label: {
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 17, weight: .bold))
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 46, height: 46)
+                    .background(Color.white.opacity(0.10), in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
                     .contentShape(Circle())
             }
             .buttonStyle(PressableButtonStyle())
-            .glassSurface(cornerRadius: 21)
+            .accessibilityLabel("返回")
+            .glassSurface(cornerRadius: 23)
 
             Spacer()
 
             VStack(spacing: 2) {
                 Text("正在播放")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(.white.opacity(0.55))
                     .tracking(2)
                 Text(song.album.isEmpty ? "豆豆音乐" : song.album)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
             }
             .frame(maxWidth: 200)
@@ -109,11 +121,14 @@ struct NowPlayingView: View {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(.white)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 46, height: 46)
+                    .background(Color.white.opacity(0.10), in: Circle())
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
                     .contentShape(Circle())
             }
-            .glassSurface(cornerRadius: 21)
+            .glassSurface(cornerRadius: 23)
         }
+        .frame(height: 46)
     }
 
     // MARK: - 封面
@@ -161,12 +176,15 @@ struct NowPlayingView: View {
         } else {
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(spacing: 18) {
                         ForEach(Array(player.lyrics.enumerated()), id: \.element.id) { index, line in
                             Text(line.text)
                                 .font(.system(size: index == currentLyricIndex ? 23 : 18, weight: index == currentLyricIndex ? .bold : .medium))
                                 .foregroundStyle(index == currentLyricIndex ? Color.white : Color.white.opacity(0.42))
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .center)
                                 .id("lyric-\(line.id)")
                                 .onTapGesture {
                                     player.seek(toTime: line.time)
@@ -174,7 +192,8 @@ struct NowPlayingView: View {
                         }
                     }
                     .padding(.vertical, 36)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 18)
+                    .frame(maxWidth: .infinity)
                 }
                 .mask {
                     LinearGradient(
@@ -215,13 +234,13 @@ struct NowPlayingView: View {
     }
 
     private var progressSection: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 2) {
             GeometryReader { geometry in
                 let width = geometry.size.width
                 let progress = CGFloat(max(0, min(1, resolvedProgress)))
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.16))
+                        .fill(Color.white.opacity(0.18))
                         .frame(height: 5)
                     Capsule()
                         .fill(
@@ -231,7 +250,7 @@ struct NowPlayingView: View {
                                 endPoint: .trailing
                             )
                         )
-                        .frame(width: width * progress, height: 5)
+                        .frame(width: max(5, width * progress), height: 5)
                     Circle()
                         .fill(Color.white)
                         .frame(width: 14, height: 14)
@@ -263,7 +282,8 @@ struct NowPlayingView: View {
                 Text(formatDuration(max(0, player.duration - displayTime)))
             }
             .font(.caption2.monospacedDigit())
-            .foregroundStyle(.white.opacity(0.55))
+            .foregroundStyle(.white.opacity(0.58))
+            .padding(.horizontal, 2)
         }
     }
 
@@ -289,7 +309,7 @@ struct NowPlayingView: View {
                 player.cycleRepeat()
             }
         }
-        .padding(.top, 12)
+        .padding(.top, 8)
         .padding(.horizontal, 2)
     }
 
@@ -383,7 +403,7 @@ struct NowPlayingView: View {
             }
             .buttonStyle(PressableButtonStyle())
         }
-        .padding(.top, 6)
+        .padding(.top, 4)
     }
 }
 

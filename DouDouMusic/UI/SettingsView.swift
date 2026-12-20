@@ -39,6 +39,7 @@ struct SettingsView: View {
                     VStack(spacing: 16) {
                         qualityCard
                         aboutCard
+                        cookieCard
                         dataCard
                         sourceCard
                         footerText
@@ -98,6 +99,32 @@ struct SettingsView: View {
         .glassSurface(cornerRadius: 24)
     }
 
+    // MARK: - 网易云 Cookie（可选）
+
+    private var cookieCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("网易云登录状态（可选，解锁 VIP 完整播放）")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("", text: $library.neteaseCookie, prompt: Text("粘贴含 MUSIC_U= 的 Cookie").foregroundStyle(.white.opacity(0.4)))
+                .font(.caption)
+                .foregroundStyle(.white)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .padding(.horizontal, 12)
+                .frame(height: 40)
+                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Text("留空则只播放免费曲：VIP 曲会显示试听片段并自动跳到下一首。填了自己账号的 Cookie 后，解析器会带上它请求网易云直链，会员可完整播放 VIP 曲（Cookie 只存在本机）。")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.45))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: 24)
+    }
+
     // MARK: - 关于
 
     private var aboutCard: some View {
@@ -110,7 +137,7 @@ struct SettingsView: View {
                 Text("作者：曹逗逗")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent2)
-                Text("版本 1.0 · iOS 26+ 液态玻璃界面")
+                Text("版本 1.1.0 · iOS 26+ 液态玻璃界面")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text("网易云曲库 · 酷我兜底 · 免费听歌")
@@ -195,7 +222,7 @@ struct SettingsView: View {
             Text("音源说明")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
-            Text("搜索、榜单、歌词来自网易云音乐公开接口。播放时优先取网易云直链，VIP 或版权受限曲目自动用酷我音乐匹配播放。直链带时效，每次播放都会实时解析；App 本身不保存任何媒体文件。")
+            Text("搜索、榜单、歌词来自网易云音乐公开接口。播放时优先取网易云直链（免费曲直接可播；VIP 曲只有试听片段，会校验体积后跳过），再尝试酷我音乐匹配。直链带时效，每次播放都会实时解析；App 本身不保存任何媒体文件。")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)

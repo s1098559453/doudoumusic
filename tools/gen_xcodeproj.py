@@ -9,6 +9,11 @@ SRC = os.path.join(ROOT, APP)
 PROJ = os.path.join(ROOT, APP + ".xcodeproj")
 BUNDLE_ID = "com.doudou.music"
 DEPLOYMENT = "17.0"
+try:
+    VERSION = open(os.path.join(ROOT, "VERSION"), encoding="utf-8").read().strip() or "1.0.0"
+except OSError:
+    VERSION = "1.0.0"
+BUILD_NUMBER = os.environ.get("BUILD_NUMBER", "1")
 
 
 def uid(*parts):
@@ -177,7 +182,7 @@ def main():
     target_settings = f"""				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = {BUILD_NUMBER};
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -187,7 +192,7 @@ def main():
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = {VERSION};
 				PRODUCT_BUNDLE_IDENTIFIER = {BUNDLE_ID};
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

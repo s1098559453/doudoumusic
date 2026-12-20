@@ -125,7 +125,9 @@ enum KuwoAPI {
 
     // MARK: - 直链
 
-    static func streamURL(rid: String) async throws -> URL? {
+    /// 取直链并校验是否完整音源。酷我对 VIP 曲只返回 ~11 秒的试听片段（约 181KB），
+    /// 用 Range 探测文件总大小，低于时长合理下限（≈64kbps）就判为试听片段并丢弃。
+    static func streamURL(rid: String, expectedDuration: TimeInterval = 0) async throws -> URL? {
         let endpoints = [
             "https://antiserver.kuwo.cn/anti.s?type=convert_url3&format=mp3&response=url&rid=MUSIC_\(rid)",
             "https://antiserver.kuwo.cn/anti.s?type=convert_url&format=mp3&response=url&rid=MUSIC_\(rid)",
@@ -138,16 +140,41 @@ enum KuwoAPI {
             request.setValue("https://www.kuwo.cn/", forHTTPHeaderField: "Referer")
             guard let (data, _) = try? await URLSession.shared.data(for: request) else { continue }
             let text = (String(data: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            var resolved: URL?
             if text.hasPrefix("{"),
                let object = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any],
                let urlString = object["url"] as? String,
-               !urlString.isEmpty,
-               let result = HTTPClient.normalizeURL(urlString) {
-                return result
+               !urlString.isEmpty {
+                resolved = HTTPClient.normalizeURL(urlString)
+            } else if text.hasPrefix("http") {
+                resolved = HTTPClient.normalizeURL(text)
             }
-            if text.hasPrefix("http"), let result = HTTPClient.normalizeURL(text) {
-                return result
+            guard let stream = resolved else { continue }
+            if expectedDuration > 0, let total = try? await remoteByteSize(stream) {
+                let minimumBytes = expectedDuration * 8_000 // 64kbps 下限；试听片段(约 11 秒)远低于此
+                if Double(total) < minimumBytes { continue }
             }
+            return stream
+        }
+        return nil
+    }
+
+    /// 用 Range: bytes=0-0 探测远端文件总大小（Content-Range: bytes 0-0/12345）
+    private static func remoteByteSize(_ url: URL) async throws -> Int64? {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 12
+        request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return nil }
+        if let range = http.value(forHTTPHeaderField: "Content-Range"),
+           let totalPart = range.split(separator: "/").last,
+           let total = Int64(totalPart) {
+            return total
+        }
+        if let length = http.value(forHTTPHeaderField: "Content-Length"), let total = Int64(length) {
+            return total
         }
         return nil
     }

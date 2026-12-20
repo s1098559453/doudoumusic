@@ -241,6 +241,38 @@ final class PlayerEngine: NSObject, ObservableObject {
         }
         updateNowPlaying()
         loadLyrics(for: song)
+        // 后台补一个魔数探测：直链若是 11 秒试听片段（酷我 VIP 曲只有 ~181KB），直接报错让播放器跳到下一首
+        let streamURL = url
+        let songID = song.id
+        Task { [weak self] in
+            guard let self else { return }
+            let isFull = await Self.looksLikeFullTrack(streamURL, expectedDuration: song.duration)
+            guard !isFull, self.current?.id == songID else { return }
+            self.handleFailure(song: song)
+        }
+    }
+
+    /// 读取前 1KB 确认是音频流；取到 Content-Range 时再核对体积。判定不了就放行。
+    private static func looksLikeFullTrack(_ url: URL, expectedDuration: TimeInterval) async -> Bool {
+        guard expectedDuration > 30 else { return true }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 10
+        request.setValue("bytes=0-1023", forHTTPHeaderField: "Range")
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return true }
+        let head = [UInt8](data.prefix(4))
+        let isMPEG = head.count >= 2 && head[0] == 0xFF && (head[1] & 0xE0) == 0xE0
+        let isID3 = head.count >= 3 && head[0] == 0x49 && head[1] == 0x44 && head[2] == 0x33
+        let isFMP4 = head.count >= 4 && head[0] == 0x66 && head[1] == 0x74 && head[2] == 0x79 && head[3] == 0x70
+        guard isMPEG || isID3 || isFMP4 else { return true }
+        if let range = http.value(forHTTPHeaderField: "Content-Range"),
+           let totalPart = range.split(separator: "/").last,
+           let total = Double(totalPart) {
+            return total >= expectedDuration * 8_000
+        }
+        return true
     }
 
     private func handleItemFailure() {
@@ -253,11 +285,11 @@ final class PlayerEngine: NSObject, ObservableObject {
         consecutiveFailures += 1
         isLoading = false
         if consecutiveFailures < max(queue.count, 1) {
-            postNotice("《\(song.title)》暂无可用音源，已切到下一首")
+            postNotice("《\(song.title)》VIP 或暂无完整音源，已切到下一首")
             next(auto: true)
         } else {
             isPlaying = false
-            postNotice("当前列表没有可播放的音源")
+            postNotice("当前列表没有可完整播放的音源")
         }
     }
 
@@ -333,8 +365,10 @@ final class PlayerEngine: NSObject, ObservableObject {
         switch status {
         case .playing:
             isPlaying = true
+            updateNowPlaying()
         case .paused:
             isPlaying = false
+            updateNowPlaying()
         case .waitingToPlayAtSpecifiedRate:
             isPlaying = false
         @unknown default:
@@ -429,10 +463,12 @@ final class PlayerEngine: NSObject, ObservableObject {
     }
 
     private func updateNowPlaying() {
+        let center = MPNowPlayingInfoCenter.default()
         guard let song = current else {
             artworkForNowPlaying = nil
             nowPlayingInfo = nil
-            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            center.nowPlayingInfo = nil
+            center.playbackState = .stopped
             return
         }
         var info: [String: Any] = [
@@ -442,12 +478,16 @@ final class PlayerEngine: NSObject, ObservableObject {
             MPMediaItemPropertyPlaybackDuration: duration > 0 ? duration : song.duration,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
             MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
         ]
         if let artworkForNowPlaying {
             info[MPMediaItemPropertyArtwork] = artworkForNowPlaying
         }
         nowPlayingInfo = info
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        center.nowPlayingInfo = info
+        // 关键：playbackState 让系统把本 App 认作「正在播放」的归属应用，
+        // 灵动岛 / 锁屏媒体卡片点击时才会回到豆豆音乐
+        center.playbackState = isPlaying ? .playing : .paused
 
         guard let coverURL = song.coverURL else { return }
         let songID = song.id

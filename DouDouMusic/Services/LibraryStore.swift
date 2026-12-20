@@ -28,11 +28,15 @@ final class LibraryStore: ObservableObject {
     @Published var quality: AudioQuality = .high {
         didSet { UserDefaults.standard.set(quality.rawValue, forKey: AudioQuality.defaultsKey) }
     }
+    @Published var neteaseCookie: String = "" {
+        didSet { UserDefaults.standard.set(neteaseCookie, forKey: "doudou.neteaseCookie") }
+    }
 
     private var loading = false
 
     init() {
         quality = AudioQuality.current
+        neteaseCookie = UserDefaults.standard.string(forKey: "doudou.neteaseCookie") ?? ""
         load()
     }
 
