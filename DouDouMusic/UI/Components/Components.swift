@@ -87,6 +87,7 @@ struct PlayingBars: View {
 // MARK: - 歌曲行
 
 struct SongRow: View {
+    @EnvironmentObject private var app: AppState
     @EnvironmentObject private var player: PlayerEngine
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var downloads: DownloadManager
@@ -102,7 +103,7 @@ struct SongRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if let rank {
                 Text("\(rank)")
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
@@ -110,7 +111,7 @@ struct SongRow: View {
                     .frame(width: 26, alignment: .center)
             }
             ArtworkView(url: song.coverURL, cornerRadius: 10)
-                .frame(width: 48, height: 48)
+                .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(song.title)
@@ -129,19 +130,26 @@ struct SongRow: View {
                             )
                     }
                 }
-                Text(song.artist)
+                Text("\(song.artist) · \(formatDuration(song.duration))")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.55))
                     .lineLimit(1)
             }
-            Spacer(minLength: 6)
+            Spacer(minLength: 4)
             if isCurrent && player.isPlaying {
                 PlayingBars()
-            } else {
-                Text(formatDuration(song.duration))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.45))
             }
+            Button {
+                app.songToAddToPlaylist = song
+            } label: {
+                Image(systemName: "text.badge.plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .frame(width: 30, height: 34)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("添加到歌单")
             DownloadStateIcon(song: song)
             if showFavoriteButton {
                 Button {
@@ -150,7 +158,7 @@ struct SongRow: View {
                     Image(systemName: library.isFavorite(song) ? "heart.fill" : "heart")
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(library.isFavorite(song) ? Theme.accent2 : Color.white.opacity(0.4))
-                        .frame(width: 34, height: 34)
+                        .frame(width: 30, height: 34)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -173,16 +181,10 @@ struct SongRow: View {
             } label: {
                 Label(library.isFavorite(song) ? "取消收藏" : "收藏", systemImage: library.isFavorite(song) ? "heart.slash" : "heart")
             }
-            if !library.playlists.isEmpty {
-                Menu {
-                    ForEach(library.playlists) { playlist in
-                        Button(playlist.name) {
-                            library.add(song, to: playlist.id)
-                        }
-                    }
-                } label: {
-                    Label("加入歌单", systemImage: "text.badge.plus")
-                }
+            Button {
+                app.songToAddToPlaylist = song
+            } label: {
+                Label("添加到歌单…", systemImage: "text.badge.plus")
             }
             if let onRemove {
                 Button(role: .destructive) {
@@ -258,9 +260,9 @@ struct DownloadButton: View {
                 case .done:
                     Image(systemName: "checkmark.circle.fill")
                     Text("已下载")
-                case .failed(let message):
-                    Image(systemName: "exclamationmark.triangle")
-                    Text(message)
+                case .failed:
+                    Image(systemName: "arrow.clockwise.circle")
+                    Text("重试")
                 }
             }
             .font(.footnote.weight(.semibold))

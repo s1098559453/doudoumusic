@@ -11,6 +11,7 @@ struct NowPlayingView: View {
 
     @State private var showLyrics = false
     @State private var showSettings = false
+    @State private var addToPlaylistSong: Song?
     @State private var isScrubbing = false
     @State private var scrubProgress: Double = 0
 
@@ -61,6 +62,9 @@ struct NowPlayingView: View {
         }
         .sheet(isPresented: $showSettings) {
             SettingsView()
+        }
+        .sheet(item: $addToPlaylistSong) { song in
+            AddToPlaylistSheet(song: song)
         }
     }
 
@@ -401,6 +405,19 @@ struct NowPlayingView: View {
             .buttonStyle(PressableButtonStyle())
             .frame(maxWidth: .infinity)
             .accessibilityLabel("收藏")
+
+            Button {
+                addToPlaylistSong = song
+            } label: {
+                Image(systemName: "text.badge.plus")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .frame(width: 44, height: 42)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel("添加到歌单")
 
             Button {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {

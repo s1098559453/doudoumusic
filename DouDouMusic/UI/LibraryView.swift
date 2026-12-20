@@ -52,11 +52,23 @@ struct LibraryView: View {
                 Text("我的音乐")
                     .font(.system(size: 30, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
-                Text("收藏、歌单和最近听过的歌")
+                Text("收藏、歌单和最近听过的歌 · v1.4.0")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.52))
             }
             Spacer()
+            Button {
+                app.showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(PressableButtonStyle())
+            .glassSurface(cornerRadius: 22)
+            .accessibilityLabel("设置")
         }
     }
 

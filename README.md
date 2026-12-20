@@ -2,7 +2,7 @@
 
 > **作者：曹逗逗**
 
-一个完整的 iOS 免费听歌 App 的 Xcode 工程：曲库来自网易云音乐公开接口，VIP / 受限曲目自动用酷我音乐兜底；界面采用 iOS 26+ 的系统液态玻璃（Liquid Glass）风格，在 iOS 27 设备上直接生效。自签名即可安装。
+一个完整的 iOS 免费听歌 App 的 Xcode 工程：曲库来自网易云音乐公开接口，VIP / 受限曲目自动用酷我音乐兜底；界面采用 iOS 26+ 的系统液态玻璃（Liquid Glass）风格，在 iOS 27 设备上直接生效。自带未签名 IPA，支持 TrollStore（巨魔）直接安装，也支持自签工具重签安装。
 
 ![App Icon](DouDouMusic/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png)
 
@@ -12,7 +12,8 @@
 
 | 模块 | 内容 |
 | --- | --- |
-| 首页 | 热歌推荐（热歌榜 Top 12 大封面卡片）、四大榜单入口、搜索入口、最近播放 |
+| 首页 | 热歌推荐（热歌榜 Top 12 大封面卡片）、**风格推荐**（伤感 / 愉快 / DJ / 摇滚 / 民谣 / 治愈 / 电子 / 说唱 / 轻音乐 / 怀旧 / 古风 / 放松 / 运动 / 校园 / 爵士，点开是分类热门歌单）、四大榜单入口、搜索入口、最近播放；设置入口在「我的」右上角 |
+| 歌单 | 任意歌曲行有「添加到歌单」按钮，长按菜单也有「添加到歌单…」；全屏播放页底栏同样可以加入歌单或新建歌单 |
 | 榜单 | 热歌榜 / 新歌榜 / 飙升榜 / 原创榜，每榜 100 首，下拉刷新，前三名高亮 |
 | 搜索 | 网易云曲库搜索，450ms 防抖，热门搜索词、搜索历史（可清空） |
 | 播放 | AVPlayer 流式播放；队列、上一首 / 下一首、随机、列表循环 / 单曲循环 / 关闭循环 |
@@ -84,6 +85,19 @@
 ## 出 IPA（未签名）
 
 未签名 IPA 是给自签工具用的标准形态：下好之后丢进 **Sideloadly / 爱思助手 / 轻松签 / AltStore / ESign**，用你自己的 Apple ID 或证书重签即可安装（自签工具会替换 `Payload/DouDouMusic.app` 里的签名）。
+
+### TrollStore（巨魔）安装
+
+本工程产出的 `DouDouMusic-*-unsigned.ipa` 是标准未签名 arm64 IPA，**可以直接用 TrollStore 安装**，不需要证书、不需要重签、不需要 Apple ID：
+
+1. 把 IPA 放到手机「文件」里（AirDrop / iCloud 都行）。
+2. 在「文件」里长按 IPA → 共享 → 用 **TrollStore** 打开（或在 TrollStore 里点右上角 `+` 选择 IPA）。
+3. 点 **Install**。TrollStore 会自动给 App 打上平台权限并永久签名。
+
+说明：
+- Bundle ID 固定为 `com.doudou.music`；TrollStore 安装会保留它。用第三方自签工具重签时也保持这个 Bundle ID，别改成别的 App 的 ID，否则系统「正在播放 / 灵动岛」的跳转可能关联到错误的 App。
+- 之前用自签工具装过旧版的话，先在桌面上删除旧版再从 TrollStore 安装，避免两个同名版本并存。
+- 后台播放依赖 `Info.plist` 里的 `UIBackgroundModes: audio`，TrollStore 安装后直接生效。
 
 ### 方式 A：没有 Mac —— GitHub Actions 云端出 IPA（2 分钟）
 
@@ -157,7 +171,9 @@ DouDouMusic/
 │   │   ├── LibraryView.swift                # 我的
 │   │   ├── PlaylistDetailView.swift         # 歌单详情
 │   │   ├── SongListView.swift               # 收藏 / 最近播放的完整列表
-│   │   ├── NowPlayingView.swift             # 全屏播放页（封面 / 歌词 / 进度 / 控制）
+│   │   ├── NowPlayingView.swift             # 全屏播放页（返回/设置、封面或歌词、带时间进度、控制区、底栏）
+│   │   ├── NetEasePlaylistView.swift        # 风格推荐歌单详情（加载网易云公开歌单歌曲）
+│   │   ├── AddToPlaylistSheet.swift         # 添加到歌单（选择已有歌单 / 新建歌单）
 │   │   ├── MiniPlayerBar.swift              # 迷你播放器
 │   │   ├── QueueView.swift                  # 播放队列
 │   │   └── SettingsView.swift               # 设置

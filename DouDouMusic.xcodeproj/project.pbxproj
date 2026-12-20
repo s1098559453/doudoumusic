@@ -20,11 +20,13 @@
 		A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */; };
 		4E42566638E469CE2D710781 /* MusicResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F704B119956F7F65BE3DBEBB /* MusicResolver.swift */; };
 		3AB63873026D81353D77D48B /* NetEaseAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */; };
+		DFD2BC645B3A984318E29652 /* AddToPlaylistSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */; };
 		C2D300E6F2ACB27FBD151268 /* ChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB7F7165AC23492500D27EB /* ChartsView.swift */; };
 		A13E9C259CD6CF12FA8AD358 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11F368E3F086EA34931D584 /* Components.swift */; };
 		349F44EEB367A63DFF70945B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DFFC707A21731D89430D56 /* HomeView.swift */; };
 		0CE0785ED5A7290F43F64C7A /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FD03750B393E745F60EA80 /* LibraryView.swift */; };
 		9248D21D1B5BC60F8161E97F /* MiniPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E1EE89DE3AB8778B10453EA /* MiniPlayerBar.swift */; };
+		A64D2E0A83EE8A585E42BAC0 /* NetEasePlaylistView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BF779487C8E636FC7A0CE2F /* NetEasePlaylistView.swift */; };
 		A97EB9C504774DC7DA29D9A7 /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B4CAEC5DDF0EDA54E65F69 /* NowPlayingView.swift */; };
 		19E031198C57A104F89B8023 /* PlaylistDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0887D5AFBF4E2BA4410D2060 /* PlaylistDetailView.swift */; };
 		15F42DEF0F87C484A88B91CB /* QueueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC753AF7552A373E7CA03A8E /* QueueView.swift */; };
@@ -52,11 +54,13 @@
 		1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricsParser.swift"; sourceTree = "<group>"; };
 		F704B119956F7F65BE3DBEBB /* MusicResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MusicResolver.swift"; sourceTree = "<group>"; };
 		BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NetEaseAPI.swift"; sourceTree = "<group>"; };
+		587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AddToPlaylistSheet.swift"; sourceTree = "<group>"; };
 		BBB7F7165AC23492500D27EB /* ChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChartsView.swift"; sourceTree = "<group>"; };
 		B11F368E3F086EA34931D584 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
 		E5DFFC707A21731D89430D56 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView.swift"; sourceTree = "<group>"; };
 		24FD03750B393E745F60EA80 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryView.swift"; sourceTree = "<group>"; };
 		9E1EE89DE3AB8778B10453EA /* MiniPlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MiniPlayerBar.swift"; sourceTree = "<group>"; };
+		2BF779487C8E636FC7A0CE2F /* NetEasePlaylistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NetEasePlaylistView.swift"; sourceTree = "<group>"; };
 		B6B4CAEC5DDF0EDA54E65F69 /* NowPlayingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NowPlayingView.swift"; sourceTree = "<group>"; };
 		0887D5AFBF4E2BA4410D2060 /* PlaylistDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlaylistDetailView.swift"; sourceTree = "<group>"; };
 		CC753AF7552A373E7CA03A8E /* QueueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "QueueView.swift"; sourceTree = "<group>"; };
@@ -154,10 +158,12 @@
 			children = (
 				E8E41F7CA212C8A01DC9C363 /* Components */,
 				CE756163F833A6C6027F3D25 /* Theme */,
+				587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */,
 				BBB7F7165AC23492500D27EB /* ChartsView.swift */,
 				E5DFFC707A21731D89430D56 /* HomeView.swift */,
 				24FD03750B393E745F60EA80 /* LibraryView.swift */,
 				9E1EE89DE3AB8778B10453EA /* MiniPlayerBar.swift */,
+				2BF779487C8E636FC7A0CE2F /* NetEasePlaylistView.swift */,
 				B6B4CAEC5DDF0EDA54E65F69 /* NowPlayingView.swift */,
 				0887D5AFBF4E2BA4410D2060 /* PlaylistDetailView.swift */,
 				CC753AF7552A373E7CA03A8E /* QueueView.swift */,
@@ -268,11 +274,13 @@
 				A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */,
 				4E42566638E469CE2D710781 /* MusicResolver.swift in Sources */,
 				3AB63873026D81353D77D48B /* NetEaseAPI.swift in Sources */,
+				DFD2BC645B3A984318E29652 /* AddToPlaylistSheet.swift in Sources */,
 				C2D300E6F2ACB27FBD151268 /* ChartsView.swift in Sources */,
 				A13E9C259CD6CF12FA8AD358 /* Components.swift in Sources */,
 				349F44EEB367A63DFF70945B /* HomeView.swift in Sources */,
 				0CE0785ED5A7290F43F64C7A /* LibraryView.swift in Sources */,
 				9248D21D1B5BC60F8161E97F /* MiniPlayerBar.swift in Sources */,
+				A64D2E0A83EE8A585E42BAC0 /* NetEasePlaylistView.swift in Sources */,
 				A97EB9C504774DC7DA29D9A7 /* NowPlayingView.swift in Sources */,
 				19E031198C57A104F89B8023 /* PlaylistDetailView.swift in Sources */,
 				15F42DEF0F87C484A88B91CB /* QueueView.swift in Sources */,
@@ -420,7 +428,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -447,7 +455,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

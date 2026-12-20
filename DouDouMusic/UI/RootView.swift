@@ -32,6 +32,10 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: $app.showNowPlaying) { NowPlayingView() }
         .sheet(isPresented: $app.showSettings) { SettingsView() }
+        .sheet(item: $app.songToAddToPlaylist) { song in
+            AddToPlaylistSheet(song: song)
+                .environmentObject(library)
+        }
         .preferredColorScheme(.dark)
         .onChange(of: player.current?.id) { _, _ in
             if let song = player.current {

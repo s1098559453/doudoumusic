@@ -9,62 +9,68 @@ struct HomeView: View {
     @State private var isLoading = false
     @State private var errorText: String?
 
+    @State private var selectedStyleID: String = NetEaseAPI.styles[0].id
+    @State private var stylePlaylists: [NetEasePlaylist] = []
+    @State private var isLoadingStyles = false
+    @State private var styleError: String?
+
     var body: some View {
-        ZStack {
-            AppBackground()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
-                    searchEntry
-                    chartShortcuts
-                    hotSection
-                    if !library.recentPlays.isEmpty {
-                        recentSection
+        NavigationStack {
+            ZStack {
+                AppBackground()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        header
+                        searchEntry
+                        styleSection
+                        chartShortcuts
+                        hotSection
+                        if !library.recentPlays.isEmpty {
+                            recentSection
+                        }
                     }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 6)
+                    .padding(.bottom, 14)
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 6)
-                .padding(.bottom, 14)
+                .refreshable {
+                    await loadHot()
+                    await loadStylePlaylists()
+                }
+                .withMiniPlayer()
             }
-            .refreshable { await loadHot() }
-            .withMiniPlayer()
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: NetEasePlaylist.self) { playlist in
+                NetEasePlaylistView(playlist: playlist)
+            }
         }
         .task {
             if hotSongs.isEmpty { await loadHot() }
         }
+        .task(id: selectedStyleID) {
+            stylePlaylists = []
+            await loadStylePlaylists()
+        }
     }
 
-    // MARK: - 头部
+    // MARK: - 头部（设置按钮已移到「我的」右上角）
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("豆豆音乐")
-                    .font(.system(size: 34, weight: .heavy, design: .rounded))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color.white, Theme.accent2.opacity(0.95)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
+        VStack(alignment: .leading, spacing: 3) {
+            Text("豆豆音乐")
+                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color.white, Theme.accent2.opacity(0.95)],
+                        startPoint: .leading,
+                        endPoint: .trailing
                     )
-                Text("每一首喜欢的歌，都在这里")
-                    .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.52))
-            }
-            Spacer()
-            Button {
-                app.showSettings = true
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(PressableButtonStyle())
-            .glassSurface(cornerRadius: 22)
+                )
+            Text("每一首喜欢的歌，都在这里")
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.52))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - 搜索入口
@@ -91,6 +97,119 @@ struct HomeView: View {
         }
         .buttonStyle(PressableButtonStyle())
         .glassSurface(cornerRadius: 25)
+    }
+
+    // MARK: - 风格推荐（伤感 / 愉快 / DJ / 摇滚 / 民谣 …）
+
+    private var styleSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "风格推荐", subtitle: "伤感 · 愉快 · DJ · 摇滚 · 民谣 · 治愈 · 电子 …")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(NetEaseAPI.styles) { style in
+                        Button {
+                            selectedStyleID = style.id
+                        } label: {
+                            Text(style.title)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(selectedStyleID == style.id ? Theme.background : Color.white.opacity(0.82))
+                                .padding(.horizontal, 15)
+                                .frame(height: 34)
+                                .background {
+                                    if selectedStyleID == style.id {
+                                        Capsule().fill(Color.white)
+                                    } else {
+                                        Capsule().fill(Color.white.opacity(0.10))
+                                    }
+                                }
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(PressableButtonStyle())
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+
+            if isLoadingStyles && stylePlaylists.isEmpty {
+                HStack(spacing: 12) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(Color.white.opacity(0.06))
+                            .frame(width: 136, height: 168)
+                    }
+                }
+            } else if let styleError, stylePlaylists.isEmpty {
+                VStack(spacing: 10) {
+                    Text(styleError)
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                    Button("重新加载风格歌单") {
+                        Task { await loadStylePlaylists() }
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.accent3)
+                    .buttonStyle(.plain)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 18)
+            } else if stylePlaylists.isEmpty {
+                Text("这个风格暂时没有歌单")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.5))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(stylePlaylists) { playlist in
+                            NavigationLink(value: playlist) {
+                                stylePlaylistCard(playlist)
+                            }
+                            .buttonStyle(PressableButtonStyle())
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    private func stylePlaylistCard(_ playlist: NetEasePlaylist) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ZStack(alignment: .bottomTrailing) {
+                ArtworkView(url: playlist.coverURL, cornerRadius: 18)
+                    .frame(width: 136, height: 136)
+                    .shadow(color: .black.opacity(0.35), radius: 14, x: 0, y: 8)
+                HStack(spacing: 3) {
+                    Image(systemName: "play.fill").font(.system(size: 8, weight: .bold))
+                    Text(playCountText(playlist.playCount)).font(.system(size: 10, weight: .semibold))
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
+                .background(.black.opacity(0.5), in: Capsule())
+                .padding(8)
+            }
+            Text(playlist.name)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(width: 136, height: 34, alignment: .topLeading)
+            Text("\(playlist.creator) · \(playlist.trackCount) 首")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.5))
+                .lineLimit(1)
+                .frame(width: 136, alignment: .leading)
+        }
+        .frame(width: 136, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private func playCountText(_ count: Int) -> String {
+        if count >= 100_000_000 { return String(format: "%.1f亿", Double(count) / 100_000_000) }
+        if count >= 10_000 { return String(format: "%.1f万", Double(count) / 10_000) }
+        return "\(count)"
     }
 
     // MARK: - 榜单入口卡片
@@ -212,6 +331,13 @@ struct HomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
+        .contextMenu {
+            Button {
+                app.songToAddToPlaylist = song
+            } label: {
+                Label("添加到歌单…", systemImage: "text.badge.plus")
+            }
+        }
     }
 
     // MARK: - 最近播放
@@ -271,5 +397,24 @@ struct HomeView: View {
             }
         }
         isLoading = false
+    }
+
+    @MainActor
+    private func loadStylePlaylists() async {
+        guard let style = NetEaseAPI.styles.first(where: { $0.id == selectedStyleID }) else { return }
+        isLoadingStyles = true
+        styleError = nil
+        do {
+            let list = try await NetEaseAPI.stylePlaylists(category: style.apiCategory, limit: 12)
+            guard selectedStyleID == style.id else { return }
+            stylePlaylists = list
+            isLoadingStyles = false
+        } catch {
+            guard selectedStyleID == style.id else { return }
+            if stylePlaylists.isEmpty {
+                styleError = "风格歌单加载失败，检查网络后重试"
+            }
+            isLoadingStyles = false
+        }
     }
 }

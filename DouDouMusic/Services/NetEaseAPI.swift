@@ -15,6 +15,23 @@ struct ChartData {
     let songs: [Song]
 }
 
+/// 首页「风格推荐」分类：显示名对应网易云歌单分类名
+struct StyleCategory: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let apiCategory: String
+}
+
+/// 网易云公开歌单（风格推荐用）
+struct NetEasePlaylist: Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let coverURL: URL?
+    let playCount: Int
+    let trackCount: Int
+    let creator: String
+}
+
 /// 网易云音乐接口：搜索、榜单、歌词、播放直链
 enum NetEaseAPI {
     static let charts: [ChartInfo] = [
@@ -23,6 +40,51 @@ enum NetEaseAPI {
         ChartInfo(id: 19723756, name: "飙升榜", tagline: "热度正在飙升", symbol: "chart.line.uptrend.xyaxis", colors: [0x2ED3B7, 0x3B82F6]),
         ChartInfo(id: 2884035, name: "原创榜", tagline: "独立与原创的力量", symbol: "music.mic", colors: [0xFF6FB5, 0xB36BFF]),
     ]
+
+    /// 首页风格分类（apiCategory 必须与网易云歌单分类名一致：愉快→快乐、DJ→舞曲）
+    static let styles: [StyleCategory] = [
+        StyleCategory(id: "sad", title: "伤感", apiCategory: "伤感"),
+        StyleCategory(id: "happy", title: "愉快", apiCategory: "快乐"),
+        StyleCategory(id: "dj", title: "DJ", apiCategory: "舞曲"),
+        StyleCategory(id: "rock", title: "摇滚", apiCategory: "摇滚"),
+        StyleCategory(id: "folk", title: "民谣", apiCategory: "民谣"),
+        StyleCategory(id: "heal", title: "治愈", apiCategory: "治愈"),
+        StyleCategory(id: "electronic", title: "电子", apiCategory: "电子"),
+        StyleCategory(id: "rap", title: "说唱", apiCategory: "说唱"),
+        StyleCategory(id: "light", title: "轻音乐", apiCategory: "轻音乐"),
+        StyleCategory(id: "nostalgia", title: "怀旧", apiCategory: "怀旧"),
+        StyleCategory(id: "ancient", title: "古风", apiCategory: "古风"),
+        StyleCategory(id: "relax", title: "放松", apiCategory: "放松"),
+        StyleCategory(id: "sport", title: "运动", apiCategory: "运动"),
+        StyleCategory(id: "campus", title: "校园", apiCategory: "校园"),
+        StyleCategory(id: "jazz", title: "爵士", apiCategory: "爵士"),
+    ]
+
+    /// 按分类取热门歌单列表
+    static func stylePlaylists(category: String, limit: Int = 10) async throws -> [NetEasePlaylist] {
+        var components = URLComponents(string: "https://music.163.com/api/playlist/list")
+        components?.queryItems = [
+            URLQueryItem(name: "cat", value: category),
+            URLQueryItem(name: "order", value: "hot"),
+            URLQueryItem(name: "offset", value: "0"),
+            URLQueryItem(name: "total", value: "true"),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ]
+        guard let url = components?.url else { return [] }
+        let json = try await fetchJSON(baseRequest(url))
+        let list = json["playlists"] as? [[String: Any]] ?? []
+        return list.compactMap { dict in
+            let idNumber = (dict["id"] as? NSNumber)?.intValue
+            let idText = dict["id"] as? String
+            let playlistID = idNumber ?? Int(idText ?? "") ?? 0
+            guard playlistID > 0, let name = dict["name"] as? String else { return nil }
+            let cover = HTTPClient.normalizeURL(dict["coverImgUrl"] as? String ?? "")
+            let playCount = (dict["playCount"] as? NSNumber)?.intValue ?? 0
+            let trackCount = (dict["trackCount"] as? NSNumber)?.intValue ?? 0
+            let creator = ((dict["creator"] as? [String: Any])?["nickname"] as? String) ?? "网易云音乐"
+            return NetEasePlaylist(id: playlistID, name: name, coverURL: cover, playCount: playCount, trackCount: trackCount, creator: creator)
+        }
+    }
 
     // MARK: - 搜索
 

@@ -17,6 +17,7 @@ final class AppState: ObservableObject {
     @Published var showSettings = false
     @Published var showQueue = false
     @Published var toast: String?
+    @Published var songToAddToPlaylist: Song?
 
     let library: LibraryStore
     let player: PlayerEngine
