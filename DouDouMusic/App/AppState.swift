@@ -1,0 +1,28 @@
+import Combine
+import Foundation
+
+enum RootTab: Hashable {
+    case home
+    case charts
+    case search
+    case library
+}
+
+/// 全局 UI 状态 + 持有 LibraryStore / PlayerEngine
+@MainActor
+final class AppState: ObservableObject {
+    @Published var selectedTab: RootTab = .home
+    @Published var selectedChartID: Int = NetEaseAPI.charts[0].id
+    @Published var showNowPlaying = false
+    @Published var showSettings = false
+    @Published var showQueue = false
+    @Published var toast: String?
+
+    let library: LibraryStore
+    let player: PlayerEngine
+
+    init() {
+        library = LibraryStore()
+        player = PlayerEngine()
+    }
+}

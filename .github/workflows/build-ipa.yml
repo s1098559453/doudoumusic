@@ -1,0 +1,59 @@
+name: Build unsigned IPA
+
+# 云端出未签名 IPA（不需要 Mac / Xcode）：
+#   A) 仓库根目录有 DouDouMusic.xcodeproj  → 直接编译
+#   B) 仓库根目录只有 DouDouMusic-source-v1.0.zip → 先解压再编译（iPhone 上传用这种）
+# 跑到 Actions 页 → 等完成 → Artifacts 下载 DouDouMusic-unsigned-ipa。
+# 注：默认 macos-26（Xcode 26 / iOS 26 SDK，编出原生液态玻璃分支）；
+#     若 macos-26 不可用，把 runs-on 改成 macos-15（Xcode 16 也能编，界面走毛玻璃回退）。
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Locate project
+        id: locate
+        run: |
+          set -e
+          if [ -f DouDouMusic.xcodeproj/project.pbxproj ]; then
+            echo "root=." >> "$GITHUB_OUTPUT"
+          else
+            unzip -q DouDouMusic-source-v1.0.zip -d src
+            echo "root=src/DouDouMusic" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Archive (no code signing)
+        working-directory: ${{ steps.locate.outputs.root }}
+        run: |
+          xcodebuild -project DouDouMusic.xcodeproj -scheme DouDouMusic -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/DouDouMusic.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO archive
+
+      - name: Package unsigned IPA
+        working-directory: ${{ steps.locate.outputs.root }}
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DouDouMusic.xcarchive/Products/Applications/DouDouMusic.app build/Payload/
+          cd build && zip -qry DouDouMusic-unsigned.ipa Payload
+          ls -lh DouDouMusic-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DouDouMusic-unsigned-ipa
+          path: ${{ steps.locate.outputs.root }}/build/DouDouMusic-unsigned.ipa
+          if-no-files-found: error
