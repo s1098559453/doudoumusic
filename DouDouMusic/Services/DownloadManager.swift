@@ -57,13 +57,15 @@ final class DownloadManager: ObservableObject {
     }
 
     private func targetDirectory() -> (url: URL, scoped: Bool) {
-        if let data = UserDefaults.standard.data(forKey: bookmarkKey),
-           let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: nil) {
-            let scoped = url.startAccessingSecurityScopedResource()
-            if scoped || FileManager.default.isWritableFile(atPath: url.path) {
-                return (url, scoped)
+        if let data = UserDefaults.standard.data(forKey: bookmarkKey) {
+            var isStale = false
+            if let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &isStale) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                if scoped || FileManager.default.isWritableFile(atPath: url.path) {
+                    return (url, scoped)
+                }
+                post("之前选的下载目录不可用，已回退到 App 文稿")
             }
-            post("之前选的下载目录不可用，已回退到 App 文稿")
         }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let dir = docs.appendingPathComponent("豆豆音乐下载", isDirectory: true)
