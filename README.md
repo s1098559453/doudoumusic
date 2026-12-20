@@ -20,6 +20,10 @@
 | 全屏播放页 | 封面模糊背景铺满、封面 / 歌词切换、可拖动进度条、收藏、加入歌单、播放队列 |
 | 迷你播放器 | 悬浮在底部 Tab Bar 上方，显示封面 / 歌名 / 进度 / 播放暂停 / 下一首，点击展开全屏 |
 | 我的 | 收藏、自建歌单（新建 / 重命名 / 删除 / 加歌 / 移除）、最近播放、统计卡片 |
+| 下载 | 每条歌曲行右侧有下载按钮（进度环 / 完成勾），长按菜单和全屏播放页也有「下载 MP3」；设置里可用系统「文件」选择器指定下载目录（默认「文件」→ 我的 iPhone → 豆豆音乐 → 豆豆音乐下载）；只下载完整音频流，试听片段自动拒绝 |
+| 免 VIP 玩法 | 免费曲走网易云直链；VIP 曲原版无完整直链时自动找「免 VIP 替代版」（酷我同名完整版：翻唱 / 其他歌手，时长接近优先，伴奏/DJ/铃声/片段一律排除），顶部提示替代版信息；设置里填网易云 Cookie 可解锁 VIP 原版完整播放 |
+| 手势 | 底部导航（首页 / 榜单 / 搜索 / 我的）左右滑动切换；全屏播放页点返回键、右滑或下滑都能返回 |
+| 灵动岛 / 锁屏 | 正在播放时创建系统实时活动（ActivityKit）：灵动岛和锁屏显示豆豆音乐卡片，点按经 `doudoumusic://nowplaying` 跳回 App 播放页（v1.2 新增 Widget 扩展 DouDouMusicWidget） |
 | 后台能力 | 后台播放（`UIBackgroundModes: audio`）、锁屏 / 控制中心信息与远程控制（`MPNowPlayingInfoCenter` + `MPRemoteCommandCenter`）、耳机线控 / AirPods、音频中断恢复 |
 | 设置 | 音质切换（标准 128K / 高品 320K）、数据清理（带确认）、音源说明 |
 | 持久化 | 收藏 / 歌单 / 最近播放 / 搜索历史 → `Application Support/DouDouMusic/library.json`；音质 → `UserDefaults` |
@@ -139,7 +143,9 @@ DouDouMusic/
 │   │   ├── KuwoAPI.swift                    # 搜索 / 匹配打分 / 直链
 │   │   ├── MusicResolver.swift              # 多级回退的直链解析器（actor + 8 分钟缓存）
 │   │   ├── LyricsParser.swift               # LRC 解析
-│   │   └── LibraryStore.swift               # 收藏 / 歌单 / 最近播放 / 搜索历史 / 音质
+│   │   ├── LibraryStore.swift               # 收藏 / 歌单 / 最近播放 / 搜索历史 / 音质
+│   │   ├── DownloadManager.swift            # 下载 MP3（进度、目录书签、直链体积校验）
+│   │   └── LiveActivityController.swift     # 灵动岛 / 锁屏实时活动管理
 │   ├── Player/PlayerEngine.swift            # AVPlayer 封装、队列、锁屏、后台、音频会话
 │   ├── UI/
 │   │   ├── Theme/Theme.swift                # 配色、十六进制颜色、时长格式化
@@ -158,6 +164,10 @@ DouDouMusic/
 │   │   └── SettingsView.swift               # 设置
 │   ├── Assets.xcassets/                     # AppIcon（1024 单尺寸）、AccentColor
 │   └── Info.plist                           # 显示名、后台音频、ATS、启动屏、深色模式
+├── DouDouMusicWidget/                       # WidgetKit 扩展（v1.2 新增）：灵动岛 / 锁屏实时活动
+│   ├── DouDouMusicWidgetBundle.swift
+│   ├── NowPlayingLiveActivityWidget.swift
+│   └── Info.plist                           # NSExtension: com.apple.widgetkit-extension
 ├── tools/
 │   ├── make_icon.py                         # 用 PIL 生成 1024 图标
 │   ├── gen_xcodeproj.py                     # 扫描源码树重新生成 project.pbxproj

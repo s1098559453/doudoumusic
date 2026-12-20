@@ -1,11 +1,15 @@
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
+    @EnvironmentObject private var downloads: DownloadManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmReset: ResetTarget?
+    @State private var showFolderPicker = false
 
     private enum ResetTarget: String, Identifiable {
         case favorites
@@ -39,7 +43,9 @@ struct SettingsView: View {
                     VStack(spacing: 16) {
                         qualityCard
                         aboutCard
+                        downloadCard
                         cookieCard
+                        vipCard
                         dataCard
                         sourceCard
                         footerText
@@ -74,6 +80,12 @@ struct SettingsView: View {
         } message: { target in
             Text(target.message)
         }
+        .sheet(isPresented: $showFolderPicker) {
+            FolderPicker { url in
+                downloads.setFolder(url)
+            }
+            .ignoresSafeArea()
+        }
     }
 
     // MARK: - 音质
@@ -99,11 +111,64 @@ struct SettingsView: View {
         .glassSurface(cornerRadius: 24)
     }
 
+    // MARK: - 下载（iPhone 自带文件 App）
+
+    private var downloadCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.down.circle.fill")
+                    .foregroundStyle(Theme.accent3)
+                Text("下载目录（MP3）")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+            }
+            Text(downloads.folderName)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(Theme.accent3)
+                .lineLimit(1)
+            HStack(spacing: 10) {
+                Button {
+                    showFolderPicker = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder")
+                        Text("从文件 App 选择目录")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(0.10), in: Capsule())
+                }
+                .buttonStyle(PressableButtonStyle())
+                Button {
+                    downloads.resetFolder()
+                } label: {
+                    Text("恢复默认")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(.horizontal, 12)
+                        .frame(height: 38)
+                        .background(Color.white.opacity(0.07), in: Capsule())
+                }
+                .buttonStyle(PressableButtonStyle())
+            }
+            Text("默认存到「文件」App → 我的 iPhone → 豆豆音乐 → 豆豆音乐下载；也可以选 iCloud 云盘或「我的 iPhone」里的任意文件夹。下载得到标准 MP3，用系统音乐/播放器都能放。")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.45))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: 24)
+    }
+
     // MARK: - 网易云 Cookie（可选）
 
     private var cookieCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("网易云登录状态（可选，解锁 VIP 完整播放）")
+            Text("网易云登录状态（可选，解锁 VIP 原始版）")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
@@ -115,9 +180,30 @@ struct SettingsView: View {
                 .padding(.horizontal, 12)
                 .frame(height: 40)
                 .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text("留空则只播放免费曲：VIP 曲会显示试听片段并自动跳到下一首。填了自己账号的 Cookie 后，解析器会带上它请求网易云直链，会员可完整播放 VIP 曲（Cookie 只存在本机）。")
+            Text("不填时：VIP 原版不可播，会自动找「免 VIP 替代版」——同名翻唱/其他歌手的完整可播版本，并在顶部提示。填了自己账号的 Cookie 后，解析器会带上它请求网易云直链，会员可完整播放 VIP 原版（Cookie 只存在本机）。")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.45))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassSurface(cornerRadius: 24)
+    }
+
+    // MARK: - 免 VIP 说明
+
+    private var vipCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .foregroundStyle(Theme.accent2)
+                Text("免 VIP 播放是怎么做的")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+            }
+            Text("1. 免费曲：网易云直接给完整直链。\n2. VIP 曲：网易云直链为空 → 酷我原版只给 11 秒试听 → 自动校验体积并丢弃 → 按歌名在酷我搜同名完整版（翻唱 / 其他歌手），时长接近的优先，伴奏、DJ、铃声、片段一律排除 → 完整播放。\n3. 替代版会在顶部提示「免 VIP 替代版：歌名 · 歌手」。找不到替代版就跳到下一首。\n4. 下载与播放走同一条解析链，只下载完整曲，不落试听片段。")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(16)
@@ -137,7 +223,7 @@ struct SettingsView: View {
                 Text("作者：曹逗逗")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent2)
-                Text("版本 1.1.0 · iOS 26+ 液态玻璃界面")
+                Text("版本 1.2.0 · iOS 26+ 液态玻璃界面")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text("网易云曲库 · 酷我兜底 · 免费听歌")
@@ -222,7 +308,7 @@ struct SettingsView: View {
             Text("音源说明")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
-            Text("搜索、榜单、歌词来自网易云音乐公开接口。播放时优先取网易云直链（免费曲直接可播；VIP 曲只有试听片段，会校验体积后跳过），再尝试酷我音乐匹配。直链带时效，每次播放都会实时解析；App 本身不保存任何媒体文件。")
+            Text("搜索、榜单、歌词来自网易云音乐公开接口。播放与下载优先取网易云直链，其次酷我原版，最后免 VIP 替代版；每条直链都做体积校验，试听片段不会进入播放队列或下载目录。直链带时效，每次播放实时解析。")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
@@ -230,5 +316,34 @@ struct SettingsView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: 24)
+    }
+}
+
+/// 用系统「文件」App 选一个文件夹（UIDocumentPickerViewController，支持安全作用域书签）
+struct FolderPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder], asCopy: false)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        picker.shouldShowFileExtensions = true
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {}
     }
 }

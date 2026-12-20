@@ -6,22 +6,30 @@ struct RootView: View {
     @EnvironmentObject private var player: PlayerEngine
 
     var body: some View {
-        TabView(selection: $app.selectedTab) {
-            HomeView()
-                .tag(RootTab.home)
-                .tabItem { Label("首页", systemImage: "house.fill") }
-            ChartsView()
-                .tag(RootTab.charts)
-                .tabItem { Label("榜单", systemImage: "chart.bar.fill") }
-            SearchView()
-                .tag(RootTab.search)
-                .tabItem { Label("搜索", systemImage: "magnifyingglass") }
-            LibraryView()
-                .tag(RootTab.library)
-                .tabItem { Label("我的", systemImage: "music.note.list") }
+        ZStack {
+            AppBackground()
+            // 分页式 TabView：左右滑动即可在 首页 / 榜单 / 搜索 / 我的 之间切换
+            TabView(selection: $app.selectedTab) {
+                HomeView().tag(RootTab.home)
+                ChartsView().tag(RootTab.charts)
+                SearchView().tag(RootTab.search)
+                LibraryView().tag(RootTab.library)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .overlay(alignment: .top) { ToastHost() }
         }
-        .tint(.white)
-        .overlay(alignment: .top) { ToastHost() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 6) {
+                if player.current != nil {
+                    MiniPlayerBar()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                GlassTabBar(selected: $app.selectedTab)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 4)
+            }
+            .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.current?.id)
+        }
         .fullScreenCover(isPresented: $app.showNowPlaying) { NowPlayingView() }
         .sheet(isPresented: $app.showSettings) { SettingsView() }
         .preferredColorScheme(.dark)
@@ -30,26 +38,75 @@ struct RootView: View {
                 library.recordPlay(song)
             }
         }
+        // 灵动岛 / 锁屏卡片点按：doudoumusic://nowplaying → 打开全屏播放页
+        .onOpenURL { url in
+            handleIncomingURL(url)
+        }
+    }
+
+    private func handleIncomingURL(_ url: URL) {
+        guard url.scheme == "doudoumusic" else { return }
+        if url.host == "nowplaying" || url.path == "/nowplaying" {
+            app.showNowPlaying = true
+        }
+    }
+}
+
+/// 自定义液态玻璃底部导航（配合分页 TabView 实现左右滑动切换）
+struct GlassTabBar: View {
+    @Binding var selected: RootTab
+
+    private struct TabItem: Identifiable {
+        let tab: RootTab
+        let title: String
+        let icon: String
+        var id: RootTab { tab }
+    }
+
+    private let items: [TabItem] = [
+        TabItem(tab: .home, title: "首页", icon: "house.fill"),
+        TabItem(tab: .charts, title: "榜单", icon: "chart.bar.fill"),
+        TabItem(tab: .search, title: "搜索", icon: "magnifyingglass"),
+        TabItem(tab: .library, title: "我的", icon: "music.note.list"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(items) { item in
+                Button {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+                        selected = item.tab
+                    }
+                } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: item.icon)
+                            .font(.system(size: 18, weight: .semibold))
+                        Text(item.title)
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    .foregroundStyle(selected == item.tab ? Theme.background : Color.white.opacity(0.62))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background {
+                        if selected == item.tab {
+                            Capsule().fill(Color.white)
+                        }
+                    }
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+            }
+        }
+        .padding(5)
+        .glassSurface(cornerRadius: 31)
     }
 }
 
 extension View {
-    /// 底部悬浮迷你播放器（无歌曲时自动隐藏）
-    @ViewBuilder
+    /// v1.2 起迷你播放器由 RootView 统一承载（位于自定义底部导航上方，跨页面常驻），
+    /// 页面内的调用保留为空操作以兼容旧代码。
     func withMiniPlayer() -> some View {
-        self.safeAreaInset(edge: .bottom, spacing: 6) {
-            MiniPlayerInset()
-        }
-    }
-}
-
-private struct MiniPlayerInset: View {
-    @EnvironmentObject private var player: PlayerEngine
-
-    var body: some View {
-        if player.current != nil {
-            MiniPlayerBar()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        }
+        self
     }
 }

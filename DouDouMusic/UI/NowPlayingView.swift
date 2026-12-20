@@ -5,6 +5,7 @@ struct NowPlayingView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var downloads: DownloadManager
 
     @State private var showLyrics = false
     @State private var isScrubbing = false
@@ -43,13 +44,20 @@ struct NowPlayingView: View {
             }
         }
         .preferredColorScheme(.dark)
+        // 下滑关闭；右滑返回（整页任意位置）。用 .gesture 而非 simultaneous，避免拖动进度条时误触发返回
         .gesture(
             DragGesture(minimumDistance: 30)
                 .onEnded { value in
-                    if value.translation.height > 90 { app.showNowPlaying = false }
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    if dy > 90, abs(dy) > abs(dx) * 1.2 {
+                        app.showNowPlaying = false
+                    } else if dx > 90, abs(dx) > abs(dy) * 1.2 {
+                        app.showNowPlaying = false
+                    }
                 }
         )
-        // 防止 iOS 27 全屏 sheet 默认的上滑手势吃掉/顶掉顶部栏：把整页声明为不可下拉关闭，返回只走按钮
+        // 防止 iOS 27 全屏 sheet 默认上滑手势与顶部栏冲突
         .interactiveDismissDisabled(true)
         .sheet(isPresented: $app.showQueue) {
             QueueView()
@@ -60,73 +68,78 @@ struct NowPlayingView: View {
     // MARK: - 顶栏
 
     private func topBar(_ song: Song) -> some View {
-        HStack {
-            Button {
-                app.showNowPlaying = false
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 46, height: 46)
-                    .background(Color.white.opacity(0.10), in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
-                    .contentShape(Circle())
+        ZStack {
+            HStack {
+                Button {
+                    app.showNowPlaying = false
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(Color.white.opacity(0.14), in: Circle())
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.30), lineWidth: 1))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(PressableButtonStyle())
+                .accessibilityLabel("返回")
+
+                Spacer()
+
+                Menu {
+                    Button {
+                        downloads.download(song)
+                    } label: {
+                        Label("下载 MP3", systemImage: "arrow.down.circle")
+                    }
+                    Button {
+                        library.toggleFavorite(song)
+                    } label: {
+                        Label(
+                            library.isFavorite(song) ? "取消收藏" : "收藏",
+                            systemImage: library.isFavorite(song) ? "heart.slash" : "heart"
+                        )
+                    }
+                    if !library.playlists.isEmpty {
+                        Menu {
+                            ForEach(library.playlists) { playlist in
+                                Button(playlist.name) {
+                                    library.add(song, to: playlist.id)
+                                }
+                            }
+                        } label: {
+                            Label("加入歌单", systemImage: "text.badge.plus")
+                        }
+                    }
+                    Button {
+                        app.showQueue = true
+                    } label: {
+                        Label("播放队列", systemImage: "list.bullet")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 46, height: 46)
+                        .background(Color.white.opacity(0.14), in: Circle())
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.30), lineWidth: 1))
+                        .contentShape(Circle())
+                }
             }
-            .buttonStyle(PressableButtonStyle())
-            .accessibilityLabel("返回")
-            .glassSurface(cornerRadius: 23)
 
-            Spacer()
-
+            // 标题永远居中，不再被左右按钮挤偏
             VStack(spacing: 2) {
                 Text("正在播放")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(.white.opacity(0.6))
                     .tracking(2)
                 Text(song.album.isEmpty ? "豆豆音乐" : song.album)
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(.white.opacity(0.92))
                     .lineLimit(1)
             }
-            .frame(maxWidth: 200)
-
-            Spacer()
-
-            Menu {
-                Button {
-                    library.toggleFavorite(song)
-                } label: {
-                    Label(
-                        library.isFavorite(song) ? "取消收藏" : "收藏",
-                        systemImage: library.isFavorite(song) ? "heart.slash" : "heart"
-                    )
-                }
-                if !library.playlists.isEmpty {
-                    Menu {
-                        ForEach(library.playlists) { playlist in
-                            Button(playlist.name) {
-                                library.add(song, to: playlist.id)
-                            }
-                        }
-                    } label: {
-                        Label("加入歌单", systemImage: "text.badge.plus")
-                    }
-                }
-                Button {
-                    app.showQueue = true
-                } label: {
-                    Label("播放队列", systemImage: "list.bullet")
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 46, height: 46)
-                    .background(Color.white.opacity(0.10), in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
-                    .contentShape(Circle())
-            }
-            .glassSurface(cornerRadius: 23)
+            .frame(maxWidth: 190)
+            .allowsHitTesting(false)
         }
         .frame(height: 46)
     }
@@ -372,23 +385,27 @@ struct NowPlayingView: View {
 
             Spacer()
 
-            Button {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                    showLyrics.toggle()
+            HStack(spacing: 8) {
+                Button {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                        showLyrics.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: showLyrics ? "photo" : "quote.bubble")
+                        Text(showLyrics ? "封面" : "歌词")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .padding(.horizontal, 16)
+                    .frame(height: 36)
+                    .contentShape(Capsule())
                 }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: showLyrics ? "photo" : "quote.bubble")
-                    Text(showLyrics ? "封面" : "歌词")
-                }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.88))
-                .padding(.horizontal, 16)
-                .frame(height: 36)
-                .contentShape(Capsule())
+                .buttonStyle(PressableButtonStyle())
+                .glassSurface(cornerRadius: 18)
+
+                DownloadButton(song: song)
             }
-            .buttonStyle(PressableButtonStyle())
-            .glassSurface(cornerRadius: 18)
 
             Spacer()
 

@@ -123,6 +123,48 @@ enum KuwoAPI {
         return bestRID
     }
 
+    struct KuwoAlternative {
+        let rid: String
+        let title: String
+        let artist: String
+        let duration: TimeInterval
+    }
+
+    /// 免 VIP 替代版：按歌名搜酷我，挑同名的完整版本（翻唱 / 其他歌手），排除伴奏、片段、DJ、铃声等变体
+    static func alternativeMatches(title: String, duration: TimeInterval) async throws -> [KuwoAlternative] {
+        let keyword = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else { return [] }
+        let candidates = try await search(keyword, limit: 25)
+        let targetTitle = normalize(title)
+        let variantWords = [
+            "伴奏", "ktv", "纯音乐", "铃声", "dj", "片段", "试听", "加速", "降调", "remix",
+            "钢琴", "吉他", "0.8x", "1.2x", "串烧", "清唱", "和声", "现场", "live", "翻唱",
+        ]
+        var scored: [(score: Int, item: KuwoAlternative)] = []
+        for candidate in candidates {
+            let candidateTitle = normalize(candidate.title)
+            guard candidateTitle == targetTitle || candidateTitle.contains(targetTitle) else { continue }
+            let lower = (candidate.title + " " + candidate.album).lowercased()
+            if variantWords.contains(where: { lower.contains($0) }) { continue }
+            guard candidate.duration > 60 else { continue }
+            var score = candidateTitle == targetTitle ? 100 : 70
+            if duration > 0, candidate.duration > 0 {
+                let diff = abs(candidate.duration - duration)
+                if diff <= 6 {
+                    score += 40
+                } else if diff <= 15 {
+                    score += 20
+                } else if diff <= 30 {
+                    score += 8
+                } else if diff > 60 {
+                    score -= 30
+                }
+            }
+            scored.append((score, KuwoAlternative(rid: candidate.rid, title: candidate.title, artist: candidate.artist, duration: candidate.duration)))
+        }
+        return scored.sorted { $0.score > $1.score }.map { $0.item }
+    }
+
     // MARK: - 直链
 
     /// 取直链并校验是否完整音源。酷我对 VIP 曲只返回 ~11 秒的试听片段（约 181KB），

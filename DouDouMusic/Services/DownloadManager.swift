@@ -1,0 +1,170 @@
+import Combine
+import Foundation
+
+/// 下载管理：解析完整直链 → 下载 MP3 原始流 → 写入用户指定目录（默认 App 文稿/豆豆音乐下载）
+/// 说明：直链来自公开接口，返回的就是标准 MP3 流，直接落盘为 .mp3，不做二次转码。
+@MainActor
+final class DownloadManager: ObservableObject {
+    enum DownloadState: Equatable {
+        case idle
+        case downloading(Double)
+        case done(String)
+        case failed(String)
+    }
+
+    @Published private(set) var states: [String: DownloadState] = [:]
+    @Published var notice: String?
+    @Published private(set) var folderName: String = "豆豆音乐下载（App 文稿）"
+
+    private let resolver = MusicResolver()
+    private var running: Set<String> = []
+    private var noticeTask: Task<Void, Never>?
+    private let bookmarkKey = "doudou.downloadFolderBookmark"
+    private let nameKey = "doudou.downloadFolderName"
+
+    init() {
+        if let name = UserDefaults.standard.string(forKey: nameKey), !name.isEmpty {
+            folderName = name
+        }
+    }
+
+    func state(for song: Song) -> DownloadState {
+        states[song.id] ?? .idle
+    }
+
+    // MARK: - 下载目录
+
+    /// 用户在设置里用文件选择器选中的文件夹（安全作用域书签，重启 App 后仍有效）
+    func setFolder(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+            UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
+            folderName = url.lastPathComponent
+            UserDefaults.standard.set(folderName, forKey: nameKey)
+            post("下载目录已设为：\(folderName)")
+        } catch {
+            post("无法记住该文件夹，已保持原目录")
+        }
+    }
+
+    func resetFolder() {
+        UserDefaults.standard.removeObject(forKey: bookmarkKey)
+        UserDefaults.standard.removeObject(forKey: nameKey)
+        folderName = "豆豆音乐下载（App 文稿）"
+        post("已恢复默认下载目录")
+    }
+
+    private func targetDirectory() -> (url: URL, scoped: Bool) {
+        if let data = UserDefaults.standard.data(forKey: bookmarkKey),
+           let url = try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: nil) {
+            let scoped = url.startAccessingSecurityScopedResource()
+            if scoped || FileManager.default.isWritableFile(atPath: url.path) {
+                return (url, scoped)
+            }
+            post("之前选的下载目录不可用，已回退到 App 文稿")
+        }
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let dir = docs.appendingPathComponent("豆豆音乐下载", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return (dir, false)
+    }
+
+    // MARK: - 下载
+
+    func download(_ song: Song) {
+        guard !running.contains(song.id) else { return }
+        running.insert(song.id)
+        states[song.id] = .downloading(0)
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                let stream = try await self.resolver.resolve(song: song)
+                // 试听片段（VIP 曲在酷我只有 ~11 秒）直接判失败，不写文件
+                let total = try await Self.remoteSize(stream.url)
+                if let total, song.duration > 30, Double(total) < song.duration * 8_000 {
+                    throw MusicError.noSource
+                }
+                let data = try await self.fetch(url: stream.url, songID: song.id)
+                guard data.count > 8_192 else { throw MusicError.noSource }
+                let bytes = [UInt8](data.prefix(4))
+                let isID3 = bytes.count >= 3 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33
+                let isMPEG = bytes.count >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0
+                let isMP4 = bytes.count >= 4 && bytes[0] == 0x66 && bytes[1] == 0x74 && bytes[2] == 0x79 && bytes[3] == 0x70
+                guard isID3 || isMPEG || isMP4 else { throw MusicError.noSource }
+                let saved = try self.write(data: data, song: song)
+                self.states[song.id] = .done(saved)
+                if let label = stream.alternativeLabel {
+                    self.post("已下载免 VIP 替代版：\(label) → \(saved)")
+                } else {
+                    self.post("已下载：\(saved)")
+                }
+            } catch {
+                let message = (error as? LocalizedError)?.errorDescription ?? "下载失败"
+                self.states[song.id] = .failed(message)
+                self.post("《\(song.title)》\(message)")
+            }
+            self.running.remove(song.id)
+        }
+    }
+
+    private func fetch(url: URL, songID: String) async throws -> Data {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 60
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        let (tempURL, response) = try await URLSession.shared.download(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            throw MusicError.network
+        }
+        let data = try Data(contentsOf: tempURL)
+        self.states[songID] = .downloading(1)
+        return data
+    }
+
+    private static func remoteSize(_ url: URL) async throws -> Int64? {
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 12
+        request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse else { return nil }
+        if let range = http.value(forHTTPHeaderField: "Content-Range"),
+           let total = Int64(range.split(separator: "/").last ?? "") {
+            return total
+        }
+        if let length = http.value(forHTTPHeaderField: "Content-Length"), let total = Int64(length) {
+            return total
+        }
+        return nil
+    }
+
+    private func write(data: Data, song: Song) throws -> String {
+        let (dir, scoped) = targetDirectory()
+        defer { if scoped { dir.stopAccessingSecurityScopedResource() } }
+        let raw = "\(song.artist) - \(song.title)"
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+            .replacingOccurrences(of: "\\", with: "_")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let safe = raw.isEmpty ? "doudou_\(song.sourceId)" : String(raw.prefix(80))
+        var target = dir.appendingPathComponent("\(safe).mp3")
+        var index = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = dir.appendingPathComponent("\(safe) (\(index)).mp3")
+            index += 1
+        }
+        try data.write(to: target, options: .atomic)
+        return target.lastPathComponent
+    }
+
+    private func post(_ text: String) {
+        notice = text
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
+}

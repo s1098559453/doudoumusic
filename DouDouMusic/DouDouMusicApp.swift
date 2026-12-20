@@ -10,6 +10,7 @@ struct DouDouMusicApp: App {
                 .environmentObject(app)
                 .environmentObject(app.library)
                 .environmentObject(app.player)
+                .environmentObject(app.downloads)
                 .preferredColorScheme(.dark)
         }
     }

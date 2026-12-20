@@ -8,7 +8,7 @@ enum RootTab: Hashable {
     case library
 }
 
-/// 全局 UI 状态 + 持有 LibraryStore / PlayerEngine
+/// 全局 UI 状态 + 持有 LibraryStore / PlayerEngine / DownloadManager
 @MainActor
 final class AppState: ObservableObject {
     @Published var selectedTab: RootTab = .home
@@ -20,9 +20,11 @@ final class AppState: ObservableObject {
 
     let library: LibraryStore
     let player: PlayerEngine
+    let downloads: DownloadManager
 
     init() {
         library = LibraryStore()
         player = PlayerEngine()
+        downloads = DownloadManager()
     }
 }

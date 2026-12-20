@@ -48,7 +48,8 @@ else
   echo "提示：未设置 DEVELOPMENT_TEAM，将使用工程里已保存的 Team（需先在 Xcode 里选一次）"
 fi
 if [ -n "${BUNDLE_ID:-}" ]; then
-  OPTIONAL="$OPTIONAL PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE_ID"
+  # 工程用 DOUDOU_BUNDLE_ID 派生 App 与 Widget 扩展的 Bundle ID（扩展 = App + ".widget"）
+  OPTIONAL="$OPTIONAL DOUDOU_BUNDLE_ID=$BUNDLE_ID PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE_ID"
 fi
 
 echo "==> Archive（已签名 / Release / generic iOS）"

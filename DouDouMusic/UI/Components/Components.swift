@@ -89,6 +89,7 @@ struct PlayingBars: View {
 struct SongRow: View {
     @EnvironmentObject private var player: PlayerEngine
     @EnvironmentObject private var library: LibraryStore
+    @EnvironmentObject private var downloads: DownloadManager
 
     let song: Song
     var rank: Int?
@@ -141,6 +142,7 @@ struct SongRow: View {
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(.white.opacity(0.45))
             }
+            DownloadStateIcon(song: song)
             if showFavoriteButton {
                 Button {
                     library.toggleFavorite(song)
@@ -161,6 +163,11 @@ struct SongRow: View {
             player.play(song, in: queue ?? [song])
         }
         .contextMenu {
+            Button {
+                downloads.download(song)
+            } label: {
+                Label("下载 MP3", systemImage: "arrow.down.circle")
+            }
             Button {
                 library.toggleFavorite(song)
             } label: {
@@ -188,14 +195,94 @@ struct SongRow: View {
     }
 }
 
+// MARK: - 下载按钮 / 下载状态图标
+
+struct DownloadStateIcon: View {
+    @EnvironmentObject private var downloads: DownloadManager
+    let song: Song
+
+    var body: some View {
+        Button {
+            downloads.download(song)
+        } label: {
+            Group {
+                switch downloads.state(for: song) {
+                case .idle:
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.45))
+                case .downloading(let progress):
+                    ZStack {
+                        Circle()
+                            .stroke(Color.white.opacity(0.18), lineWidth: 2)
+                        Circle()
+                            .trim(from: 0, to: max(0.04, CGFloat(progress)))
+                            .stroke(Theme.accent3, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    .frame(width: 16, height: 16)
+                case .done:
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.24, green: 0.86, blue: 0.52))
+                case .failed:
+                    Image(systemName: "exclamationmark.circle")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.accent2.opacity(0.8))
+                }
+            }
+            .frame(width: 32, height: 34)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("下载 MP3")
+    }
+}
+
+struct DownloadButton: View {
+    @EnvironmentObject private var downloads: DownloadManager
+    let song: Song
+
+    var body: some View {
+        Button {
+            downloads.download(song)
+        } label: {
+            HStack(spacing: 6) {
+                switch downloads.state(for: song) {
+                case .idle:
+                    Image(systemName: "arrow.down.circle")
+                    Text("下载 MP3")
+                case .downloading(let progress):
+                    ProgressView().controlSize(.mini)
+                    Text("下载中 \(Int(progress * 100))%")
+                case .done:
+                    Image(systemName: "checkmark.circle.fill")
+                    Text("已下载")
+                case .failed(let message):
+                    Image(systemName: "exclamationmark.triangle")
+                    Text(message)
+                }
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(PressableButtonStyle())
+        .glassSurface(cornerRadius: 18)
+    }
+}
+
 // MARK: - 顶部提示
 
 struct ToastHost: View {
     @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var downloads: DownloadManager
 
     var body: some View {
         ZStack {
-            if let notice = player.notice {
+            if let notice = player.notice ?? downloads.notice {
                 Text(notice)
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(.white)
@@ -208,7 +295,7 @@ struct ToastHost: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.notice)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: player.notice ?? downloads.notice)
     }
 }
 

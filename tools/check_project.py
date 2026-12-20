@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""静态自检：pbxproj 里的文件引用是否都存在、Swift 括号是否配平、资源是否齐全。"""
+"""静态自检：pbxproj 文件引用/结构、Swift 括号配平、资源、Info.plist 关键字段。"""
 import os
 import re
 import sys
@@ -7,16 +7,26 @@ from collections import Counter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP = "DouDouMusic"
+WIDGET = "DouDouMusicWidget"
 SRC = os.path.join(ROOT, APP)
+WSRC = os.path.join(ROOT, WIDGET)
 PBX = os.path.join(ROOT, APP + ".xcodeproj", "project.pbxproj")
 
 
-def main():
-    pbx = open(PBX, encoding="utf-8").read()
-    errors = []
+def check_swift(rel, path, errors):
+    src = open(path, encoding="utf-8").read()
+    stripped = re.sub(r'"""[\s\S]*?"""', '""', src)
+    stripped = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', stripped)
+    stripped = re.sub(r"//[^\n]*", "", stripped)
+    if stripped.count("{") != stripped.count("}") or stripped.count("(") != stripped.count(")"):
+        errors.append(f"unbalanced swift: {rel} {{={stripped.count('{')} }}={stripped.count('}')} (={stripped.count('(')} )={stripped.count(')')}")
+    return src
 
+
+def main():
+    errors = []
+    pbx = open(PBX, encoding="utf-8").read()
     print("pbx chars:", len(pbx))
-    print("braces:", pbx.count("{"), pbx.count("}"), "parens:", pbx.count("("), pbx.count(")"))
     if pbx.count("{") != pbx.count("}"):
         errors.append("pbxproj braces unbalanced")
     if pbx.count("(") != pbx.count(")"):
@@ -26,42 +36,30 @@ def main():
     print("defined ids:", len(ids), "unique:", len(set(ids)))
     if len(ids) != len(set(ids)):
         errors.append("duplicate object ids")
-
     isa = Counter(re.findall(r"isa = (\w+);", pbx))
     print("object types:", dict(isa))
 
     refs = re.findall(r"fileRef = ([0-9A-F]{24})", pbx)
     missing_ref = [r for r in refs if r not in set(ids)]
     if missing_ref:
-        errors.append(f"build files reference missing fileRef: {missing_ref}")
+        errors.append(f"missing fileRefs: {missing_ref}")
 
-    # 每个 PBXFileReference 的 path 都能在磁盘上找到（group 树重组）
     swift_files = []
-    for dp, dn, fn in os.walk(SRC):
-        for f in fn:
-            if f.endswith(".swift"):
-                swift_files.append(os.path.relpath(os.path.join(dp, f), SRC).replace("\\", "/"))
-    for rel in swift_files:
-        if f'path = "{os.path.basename(rel)}"' not in pbx:
-            errors.append(f"swift file not referenced: {rel}")
-
-    # 源码括号 / 字符串配平（粗略：去掉行注释与字符串）
-    bad = []
+    for base, relroot in ((SRC, ""), (WSRC, WIDGET + "/")):
+        for dp, dn, fn in os.walk(base):
+            for f in fn:
+                if f.endswith(".swift"):
+                    swift_files.append(relroot + os.path.relpath(os.path.join(dp, f), base).replace("\\", "/"))
     total_lines = 0
     for rel in swift_files:
-        path = os.path.join(SRC, rel)
-        src = open(path, encoding="utf-8").read()
+        base = SRC if not rel.startswith(WIDGET + "/") else WSRC
+        path = os.path.join(base, rel[len(WIDGET) + 1:] if rel.startswith(WIDGET + "/") else rel)
+        src = check_swift(rel, path, errors)
         total_lines += src.count("\n")
-        stripped = re.sub(r'"""[\s\S]*?"""', '""', src)      # 多行字符串
-        stripped = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', stripped)  # 普通字符串
-        stripped = re.sub(r"//[^\n]*", "", stripped)        # 行注释（在字符串之后，避免 https:// 被误伤）
-        if stripped.count("{") != stripped.count("}") or stripped.count("(") != stripped.count(")"):
-            bad.append((rel, stripped.count("{"), stripped.count("}"), stripped.count("("), stripped.count(")")))
-    if bad:
-        errors.append(f"unbalanced swift: {bad}")
+        if f'path = "{os.path.basename(rel)}"' not in pbx:
+            errors.append(f"swift file not referenced in pbxproj: {rel}")
     print("swift files:", len(swift_files), "lines:", total_lines)
 
-    # 资源
     for rel in [
         "Info.plist",
         "Assets.xcassets/Contents.json",
@@ -71,12 +69,30 @@ def main():
     ]:
         if not os.path.exists(os.path.join(SRC, rel)):
             errors.append(f"missing resource: {rel}")
+    for rel in ["Info.plist", "DouDouMusicWidgetBundle.swift", "NowPlayingLiveActivityWidget.swift"]:
+        if not os.path.exists(os.path.join(WSRC, rel)):
+            errors.append(f"missing widget file: {rel}")
 
-    # Info.plist 关键字段
     plist = open(os.path.join(SRC, "Info.plist"), encoding="utf-8").read()
-    for key in ["UIBackgroundModes", "NSAppTransportSecurity", "CFBundleDisplayName", "UILaunchScreen"]:
+    for key in ["UIBackgroundModes", "NSAppTransportSecurity", "CFBundleDisplayName", "UILaunchScreen",
+                "CFBundleURLTypes", "doudoumusic", "NSSupportsLiveActivities"]:
         if key not in plist:
             errors.append(f"Info.plist missing {key}")
+
+    wplist = open(os.path.join(WSRC, "Info.plist"), encoding="utf-8").read()
+    for key in ["NSExtension", "com.apple.widgetkit-extension", "CFBundlePackageType", "XPC!"]:
+        if key not in wplist:
+            errors.append(f"Widget Info.plist missing {key}")
+
+    # Widget 扩展需要第二个 native target、嵌入阶段、依赖
+    for key in ["PBXTargetDependency", "PBXCopyFilesBuildPhase", "Embed Foundation Extensions", "com.apple.product-type.app-extension"]:
+        if key not in pbx:
+            errors.append(f"pbxproj missing {key}")
+
+    # 每个 widget swift 文件都要被编译：检查 NowPlayingAttributes 同时出现在 app 和 widget 的 Sources 计数
+    print("dataset shared:", pbx.count("NowPlayingAttributes.swift"))
+    if pbx.count("NowPlayingAttributes.swift") < 4:
+        errors.append("NowPlayingAttributes.swift should be referenced by both targets")
 
     if errors:
         print("FAILED:")
