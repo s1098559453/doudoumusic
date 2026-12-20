@@ -23,6 +23,7 @@
 		A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */; };
 		4E42566638E469CE2D710781 /* MusicResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F704B119956F7F65BE3DBEBB /* MusicResolver.swift */; };
 		3AB63873026D81353D77D48B /* NetEaseAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */; };
+		751F77AFB4B61313F86569BC /* SourceUpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD64251C30F59B7B639180C4 /* SourceUpdateManager.swift */; };
 		DFD2BC645B3A984318E29652 /* AddToPlaylistSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */; };
 		C2D300E6F2ACB27FBD151268 /* ChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB7F7165AC23492500D27EB /* ChartsView.swift */; };
 		A13E9C259CD6CF12FA8AD358 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11F368E3F086EA34931D584 /* Components.swift */; };
@@ -60,6 +61,7 @@
 		1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricsParser.swift"; sourceTree = "<group>"; };
 		F704B119956F7F65BE3DBEBB /* MusicResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MusicResolver.swift"; sourceTree = "<group>"; };
 		BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NetEaseAPI.swift"; sourceTree = "<group>"; };
+		BD64251C30F59B7B639180C4 /* SourceUpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SourceUpdateManager.swift"; sourceTree = "<group>"; };
 		587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AddToPlaylistSheet.swift"; sourceTree = "<group>"; };
 		BBB7F7165AC23492500D27EB /* ChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChartsView.swift"; sourceTree = "<group>"; };
 		B11F368E3F086EA34931D584 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
@@ -158,6 +160,7 @@
 				1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */,
 				F704B119956F7F65BE3DBEBB /* MusicResolver.swift */,
 				BB5FD17199DC57C31DE6A744 /* NetEaseAPI.swift */,
+				BD64251C30F59B7B639180C4 /* SourceUpdateManager.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -286,6 +289,7 @@
 				A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */,
 				4E42566638E469CE2D710781 /* MusicResolver.swift in Sources */,
 				3AB63873026D81353D77D48B /* NetEaseAPI.swift in Sources */,
+				751F77AFB4B61313F86569BC /* SourceUpdateManager.swift in Sources */,
 				DFD2BC645B3A984318E29652 /* AddToPlaylistSheet.swift in Sources */,
 				C2D300E6F2ACB27FBD151268 /* ChartsView.swift in Sources */,
 				A13E9C259CD6CF12FA8AD358 /* Components.swift in Sources */,
@@ -440,7 +444,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.6.0;
+				MARKETING_VERSION = 1.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -467,7 +471,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.6.0;
+				MARKETING_VERSION = 1.7.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

@@ -18,22 +18,26 @@ enum BuiltInMusicSources {
 
     static func resolve(song: Song) async -> URL? {
         // 1) JOOX (GDStudio)
-        if let url = await resolveGDStudioJOOX(song: song),
+        if SourceConfigStore.isEnabled("joox"),
+           let url = await resolveGDStudioJOOX(song: song),
            await isFullLength(url, expectedDuration: song.duration) {
             return url
         }
         // 2) QQ Music
-        if let url = await resolveQQMusic(song: song),
+        if SourceConfigStore.isEnabled("qq"),
+           let url = await resolveQQMusic(song: song),
            await isFullLength(url, expectedDuration: song.duration) {
             return url
         }
         // 3) GDStudio netease source
-        if let url = await resolveGDStudioNetease(song: song),
+        if SourceConfigStore.isEnabled("gd-netease"),
+           let url = await resolveGDStudioNetease(song: song),
            await isFullLength(url, expectedDuration: song.duration) {
             return url
         }
         // 4) Imported JS source
-        if let url = await JSImportEngine.shared.resolve(song: song),
+        if SourceConfigStore.isEnabled("js"),
+           let url = await JSImportEngine.shared.resolve(song: song),
            await isFullLength(url, expectedDuration: song.duration) {
             return url
         }
@@ -42,8 +46,8 @@ enum BuiltInMusicSources {
 
     // MARK: - GDStudio (JOOX / netease)
 
-    private static func gdRequest(_ params: [String: String], attempts: Int = 4) async -> Data? {
-        var components = URLComponents(string: "https://music-api.gdstudio.xyz/api.php")
+    private static func gdRequest(endpoint: String, _ params: [String: String], attempts: Int = 4) async -> Data? {
+        var components = URLComponents(string: endpoint)
         components?.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let url = components?.url else { return nil }
         for attempt in 0..<attempts {
@@ -64,8 +68,9 @@ enum BuiltInMusicSources {
 
     private static func resolveGDStudioJOOX(song: Song) async -> URL? {
         let query = "\(song.title) \(primaryArtist(song.artist))".trimmingCharacters(in: .whitespacesAndNewlines)
+        let endpoint = SourceConfigStore.endpoint(for: "joox", fallback: "https://music-api.gdstudio.xyz/api.php")
         guard !query.isEmpty,
-              let searchData = await gdRequest(["types": "search", "source": "joox", "name": query, "count": "10", "pages": "1"]),
+              let searchData = await gdRequest(endpoint: endpoint, ["types": "search", "source": "joox", "name": query, "count": "10", "pages": "1"]),
               let results = try? JSONSerialization.jsonObject(with: searchData) as? [[String: Any]],
               !results.isEmpty else { return nil }
 
@@ -94,7 +99,7 @@ enum BuiltInMusicSources {
         }
         guard let best else { return nil }
         for br in ["320", "740", "192", "128"] {
-            guard let data = await gdRequest(["types": "url", "source": "joox", "id": best.id, "br": br]),
+            guard let data = await gdRequest(endpoint: endpoint, ["types": "url", "source": "joox", "id": best.id, "br": br]),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let urlString = json["url"] as? String, !urlString.isEmpty,
                   let url = HTTPClient.normalizeURL(urlString) else { continue }
@@ -105,8 +110,9 @@ enum BuiltInMusicSources {
 
     private static func resolveGDStudioNetease(song: Song) async -> URL? {
         guard song.source == .netease, !song.sourceId.isEmpty else { return nil }
+        let endpoint = SourceConfigStore.endpoint(for: "gd-netease", fallback: "https://music-api.gdstudio.xyz/api.php")
         for br in ["320", "128"] {
-            guard let data = await gdRequest(["types": "url", "source": "netease", "id": song.sourceId, "br": br]),
+            guard let data = await gdRequest(endpoint: endpoint, ["types": "url", "source": "netease", "id": song.sourceId, "br": br]),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let urlString = json["url"] as? String, !urlString.isEmpty,
                   let url = HTTPClient.normalizeURL(urlString) else { continue }
@@ -213,6 +219,83 @@ enum BuiltInMusicSources {
     }
 
     // MARK: - Helpers
+
+    static func checkHealth(hasScript: Bool, scriptName: String) async -> [SourceHealthStatus] {
+        var statuses: [SourceHealthStatus] = []
+
+        // JOOX（GD 音乐台）
+        if !SourceConfigStore.isEnabled("joox") {
+            statuses.append(SourceHealthStatus(id: "joox", name: "JOOX（GD音乐台）", ok: false, detail: "已在远程配置中禁用"))
+        } else {
+            let start = Date()
+            let endpoint = SourceConfigStore.endpoint(for: "joox", fallback: "https://music-api.gdstudio.xyz/api.php")
+            let ok = await probeGD(endpoint: endpoint, source: "joox", query: "晴天 周杰伦")
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            statuses.append(SourceHealthStatus(id: "joox", name: "JOOX（GD音乐台）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（接口无响应或返回空）"))
+        }
+
+        // QQ 音乐
+        if !SourceConfigStore.isEnabled("qq") {
+            statuses.append(SourceHealthStatus(id: "qq", name: "QQ音乐（内置）", ok: false, detail: "已在远程配置中禁用"))
+        } else {
+            let start = Date()
+            let ok = await probeQQ()
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            statuses.append(SourceHealthStatus(id: "qq", name: "QQ音乐（内置）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（搜索接口无响应）"))
+        }
+
+        // GD 音乐台 · 网易云曲库
+        if !SourceConfigStore.isEnabled("gd-netease") {
+            statuses.append(SourceHealthStatus(id: "gd-netease", name: "GD音乐台（网易云曲库）", ok: false, detail: "已在远程配置中禁用"))
+        } else {
+            let start = Date()
+            let endpoint = SourceConfigStore.endpoint(for: "gd-netease", fallback: "https://music-api.gdstudio.xyz/api.php")
+            let ok = await probeGD(endpoint: endpoint, source: "netease", query: "晴天")
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            statuses.append(SourceHealthStatus(id: "gd-netease", name: "GD音乐台（网易云曲库）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（接口无响应或返回空）"))
+        }
+
+        // 导入的 JS 音源
+        if !SourceConfigStore.isEnabled("js") {
+            statuses.append(SourceHealthStatus(id: "js", name: "导入的 JS 音源", ok: false, detail: "已在远程配置中禁用"))
+        } else {
+            statuses.append(SourceHealthStatus(id: "js", name: "导入的 JS 音源", ok: hasScript, detail: hasScript ? "已导入：\(scriptName)" : "未导入（可选）"))
+        }
+        return statuses
+    }
+
+    private static func probeGD(endpoint: String, source: String, query: String) async -> Bool {
+        guard let data = await gdRequest(endpoint: endpoint, ["types": "search", "source": source, "name": query, "count": "1", "pages": "1"], attempts: 2),
+              let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return false }
+        return !list.isEmpty
+    }
+
+    private static func probeQQ() async -> Bool {
+        var components = URLComponents(string: "https://c.y.qq.com/soso/fcgi-bin/client_search_cp")
+        components?.queryItems = [
+            URLQueryItem(name: "w", value: "晴天 周杰伦"),
+            URLQueryItem(name: "p", value: "1"),
+            URLQueryItem(name: "n", value: "1"),
+            URLQueryItem(name: "format", value: "json"),
+            URLQueryItem(name: "new_json", value: "1"),
+            URLQueryItem(name: "cr", value: "1"),
+            URLQueryItem(name: "aggr", value: "1"),
+            URLQueryItem(name: "platform", value: "yqq.json"),
+            URLQueryItem(name: "needNewCode", value: "0"),
+        ]
+        guard let url = components?.url else { return false }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 12
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        request.setValue("https://y.qq.com/portal/search.html", forHTTPHeaderField: "Referer")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let dataDict = json["data"] as? [String: Any],
+              let songDict = dataDict["song"] as? [String: Any],
+              let list = songDict["list"] as? [[String: Any]] else { return false }
+        return !list.isEmpty
+    }
 
     private static func primaryArtist(_ artist: String) -> String {
         let separators: [Character] = ["/", "&", "、", ",", "，"]

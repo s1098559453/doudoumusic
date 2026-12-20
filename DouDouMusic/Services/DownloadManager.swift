@@ -17,6 +17,7 @@ final class DownloadManager: ObservableObject {
     @Published private(set) var folderName: String = "豆豆音乐下载（App 文稿）"
 
     private let resolver = MusicResolver()
+    private let downloadSession: URLSession
     private var running: Set<String> = []
     private var noticeTask: Task<Void, Never>?
     private let bookmarkKey = "doudou.downloadFolderBookmark"
@@ -26,6 +27,10 @@ final class DownloadManager: ObservableObject {
         if let name = UserDefaults.standard.string(forKey: nameKey), !name.isEmpty {
             folderName = name
         }
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 120
+        configuration.timeoutIntervalForResource = 600
+        downloadSession = URLSession(configuration: configuration)
     }
 
     func state(for song: Song) -> DownloadState {
@@ -89,12 +94,12 @@ final class DownloadManager: ObservableObject {
                     throw MusicError.noSource
                 }
                 let data = try await self.fetch(url: stream.url, songID: song.id)
-                guard data.count > 8_192 else { throw MusicError.noSource }
+                guard data.count > 8_192 else { throw DownloadError.invalidAudio }
                 let bytes = [UInt8](data.prefix(4))
                 let isID3 = bytes.count >= 3 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33
                 let isMPEG = bytes.count >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0
                 let isMP4 = bytes.count >= 4 && bytes[0] == 0x66 && bytes[1] == 0x74 && bytes[2] == 0x79 && bytes[3] == 0x70
-                guard isID3 || isMPEG || isMP4 else { throw MusicError.noSource }
+                guard isID3 || isMPEG || isMP4 else { throw DownloadError.invalidAudio }
                 let saved = try self.write(data: data, song: song)
                 self.states[song.id] = .done(saved)
                 self.post("已下载：\(saved)")
@@ -109,22 +114,26 @@ final class DownloadManager: ObservableObject {
 
     private func fetch(url: URL, songID: String) async throws -> Data {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 60
+        request.timeoutInterval = 120
         request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
-        let (tempURL, response) = try await URLSession.shared.download(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw MusicError.network
+        request.setValue("*/*", forHTTPHeaderField: "Accept")
+        request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
+        Self.applyMediaHeaders(&request, url: url)
+        let (tempURL, response) = try await downloadSession.download(for: request)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw DownloadError.http(http.statusCode)
         }
-        let data = try Data(contentsOf: tempURL)
+        let data = try Data(contentsOf: tempURL, options: .mappedIfSafe)
         self.states[songID] = .downloading(1)
         return data
     }
 
     private static func remoteSize(_ url: URL) async throws -> Int64? {
         var request = URLRequest(url: url)
-        request.timeoutInterval = 12
+        request.timeoutInterval = 15
         request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
         request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        applyMediaHeaders(&request, url: url)
         guard let (_, response) = try? await URLSession.shared.data(for: request),
               let http = response as? HTTPURLResponse else { return nil }
         if let range = http.value(forHTTPHeaderField: "Content-Range"),
@@ -135,6 +144,18 @@ final class DownloadManager: ObservableObject {
             return total
         }
         return nil
+    }
+
+    private static func applyMediaHeaders(_ request: inout URLRequest, url: URL) {
+        let host = url.host?.lowercased() ?? ""
+        if host.contains("joox.com") {
+            request.setValue("https://www.joox.com/", forHTTPHeaderField: "Referer")
+            request.setValue("https://www.joox.com", forHTTPHeaderField: "Origin")
+        } else if host.contains("qqmusic") || host.contains("qq.com") {
+            request.setValue("https://y.qq.com/", forHTTPHeaderField: "Referer")
+        } else if host.contains("126.net") {
+            request.setValue("https://music.163.com/", forHTTPHeaderField: "Referer")
+        }
     }
 
     private func write(data: Data, song: Song) throws -> String {
@@ -163,6 +184,18 @@ final class DownloadManager: ObservableObject {
             try? await Task.sleep(nanoseconds: 3_000_000_000)
             guard !Task.isCancelled else { return }
             self?.notice = nil
+        }
+    }
+}
+
+enum DownloadError: LocalizedError {
+    case http(Int)
+    case invalidAudio
+
+    var errorDescription: String? {
+        switch self {
+        case .http(let code): return "下载失败（HTTP \(code)）"
+        case .invalidAudio: return "下载到的不是有效音频"
         }
     }
 }

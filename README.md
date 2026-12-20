@@ -24,6 +24,7 @@
 | 下载 | 每条歌曲行右侧有下载按钮（进度环 / 完成勾），长按菜单和全屏播放页也有「下载 MP3」；设置里可用系统「文件」选择器指定下载目录（默认「文件」→ 我的 iPhone → 豆豆音乐 → 豆豆音乐下载）；只下载完整音频流，试听片段自动拒绝 |
 | 原版播放 | 主界面搜索、榜单、歌词仍走网易云；播放与下载直链只走内置音乐源：JOOX（GD音乐台）→ QQ音乐（内置）→ GD音乐台网易云曲库 → 导入的 `.js` 音源。翻唱 / 平替与试听片段一律排除；都拿不到原版时暂停在当前歌曲，不自动切歌 |
 | 导入 JS 音源 | 设置 → 导入音源：选择 `.js` 文件。支持 `resolve(song)` 简单接口（返回原版音频 URL 或 `{url}`）与 LX 风格 `lx.on('request', ...)`；脚本可用 `httpGet(url, headers)`、`httpPost(url, body, headers)` 同步发请求。返回的直链会做完整时长校验 |
+| 音源检测 / 更新 | 设置 → 内置播放音源：一键检测各源状态与延迟；配置从 `https://raw.githubusercontent.com/s1098559453/doudoumusic-sources/main/music-sources.json` 拉取（jsDelivr 兜底），每 6 小时自动检查，可在不更新 App 的情况下调整启停与 GD 接口地址 |
 | 手势 | 底部导航（首页 / 榜单 / 搜索 / 我的）左右滑动切换；全屏播放页点返回键、右滑或下滑都能返回 |
 | 灵动岛 / 锁屏 | 只走系统「正在播放」通道（`MPNowPlayingInfoCenter` + `MPRemoteCommandCenter` + `AVAudioSession.playback`）：锁屏卡片、灵动岛、控制中心由系统统一渲染成一条，不再额外创建实时活动卡片 |
 | 后台能力 | 后台播放（`UIBackgroundModes: audio`）、锁屏 / 控制中心信息与远程控制、耳机线控 / AirPods、音频中断恢复 |

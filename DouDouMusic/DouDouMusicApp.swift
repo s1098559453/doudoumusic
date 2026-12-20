@@ -4,6 +4,7 @@ import SwiftUI
 struct DouDouMusicApp: App {
     @StateObject private var app = AppState()
     @StateObject private var importSource = ImportSourceManager()
+    @StateObject private var sourceUpdate = SourceUpdateManager()
 
     var body: some Scene {
         WindowGroup {
@@ -13,6 +14,7 @@ struct DouDouMusicApp: App {
                 .environmentObject(app.player)
                 .environmentObject(app.downloads)
                 .environmentObject(importSource)
+                .environmentObject(sourceUpdate)
                 .preferredColorScheme(.dark)
         }
     }

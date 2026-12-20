@@ -7,6 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var downloads: DownloadManager
     @EnvironmentObject private var importSource: ImportSourceManager
+    @EnvironmentObject private var sourceUpdate: SourceUpdateManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmReset: ResetTarget?
@@ -96,6 +97,10 @@ struct SettingsView: View {
             }
             .ignoresSafeArea()
         }
+        .task {
+            await sourceUpdate.autoCheckIfNeeded()
+            await sourceUpdate.runHealthCheck(hasScript: importSource.hasScript, scriptName: importSource.scriptName)
+        }
     }
 
     // MARK: - 音质
@@ -131,6 +136,10 @@ struct SettingsView: View {
                 Text("内置播放音源")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
+                Spacer()
+                Text("配置 v\(sourceUpdate.configVersion)")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.45))
             }
             ForEach(Array(BuiltInMusicSources.all.enumerated()), id: \.element.id) { index, source in
                 HStack(alignment: .top, spacing: 8) {
@@ -140,14 +149,75 @@ struct SettingsView: View {
                         .frame(width: 18, height: 18)
                         .background(Color.white, in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(source.name)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.white)
-                        Text(source.detail)
+                        HStack(spacing: 6) {
+                            Text(source.name)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.white)
+                            if let status = sourceUpdate.healthStatuses.first(where: { $0.id == source.id }) {
+                                Circle()
+                                    .fill(status.ok ? Color(red: 0.24, green: 0.86, blue: 0.52) : Theme.accent2)
+                                    .frame(width: 6, height: 6)
+                            }
+                        }
+                        Text(healthDetail(for: source))
                             .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.48))
+                            .foregroundStyle(.white.opacity(0.55))
                     }
                 }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    Task {
+                        await sourceUpdate.runHealthCheck(hasScript: importSource.hasScript, scriptName: importSource.scriptName)
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        if sourceUpdate.isCheckingHealth {
+                            ProgressView().controlSize(.mini).tint(.white)
+                        } else {
+                            Image(systemName: "waveform.path.ecg")
+                        }
+                        Text(sourceUpdate.isCheckingHealth ? "检测中…" : "检测音源")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(Color.white.opacity(0.10), in: Capsule())
+                }
+                .buttonStyle(PressableButtonStyle())
+                .disabled(sourceUpdate.isCheckingHealth)
+
+                Button {
+                    Task { await sourceUpdate.checkUpdate(manual: true) }
+                } label: {
+                    HStack(spacing: 5) {
+                        if sourceUpdate.isCheckingUpdate {
+                            ProgressView().controlSize(.mini).tint(.white)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                        }
+                        Text(sourceUpdate.isCheckingUpdate ? "检查中…" : "检查音源更新")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .background(Color.white.opacity(0.10), in: Capsule())
+                }
+                .buttonStyle(PressableButtonStyle())
+                .disabled(sourceUpdate.isCheckingUpdate)
+            }
+            if let updateStatus = sourceUpdate.updateStatus {
+                Text(updateStatus)
+                    .font(.caption2)
+                    .foregroundStyle(Theme.accent3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !sourceUpdate.configUpdated.isEmpty {
+                Text("配置更新时间：\(sourceUpdate.configUpdated) · \(sourceUpdate.configMessage)")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.4))
             }
             Text("搜索、榜单、歌词等主界面信息仍来自网易云；播放与下载直链只走上面的内置音源，不再直接走网易云 / 酷我播放解析。依次尝试直到拿到原版完整音源，全部失败就暂停。")
                 .font(.caption2)
@@ -157,6 +227,13 @@ struct SettingsView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassSurface(cornerRadius: 24)
+    }
+
+    private func healthDetail(for source: BuiltInSourceInfo) -> String {
+        if let status = sourceUpdate.healthStatuses.first(where: { $0.id == source.id }) {
+            return status.detail
+        }
+        return source.detail
     }
 
     // MARK: - 下载（iPhone 自带文件 App）
@@ -306,7 +383,7 @@ struct SettingsView: View {
                 Text("作者：曹逗逗")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent2)
-                Text("版本 1.6.0 · iOS 26+ 液态玻璃界面")
+                Text("版本 1.7.0 · iOS 26+ 液态玻璃界面")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text("网易云曲库 · 酷我兜底 · 免费听歌")

@@ -4,6 +4,7 @@ struct RootView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var player: PlayerEngine
+    @EnvironmentObject private var sourceUpdate: SourceUpdateManager
 
     var body: some View {
         ZStack {
@@ -47,6 +48,9 @@ struct RootView: View {
             if let song = player.current {
                 library.recordPlay(song)
             }
+        }
+        .task {
+            await sourceUpdate.autoCheckIfNeeded()
         }
     }
 }
