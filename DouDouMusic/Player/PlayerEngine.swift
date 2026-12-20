@@ -44,6 +44,8 @@ final class PlayerEngine: NSObject, ObservableObject {
     private var itemStatusObservation: NSKeyValueObservation?
     private var endObserver: NSObjectProtocol?
     private var interruptionObserver: NSObjectProtocol?
+    private var activeObserver: NSObjectProtocol?
+    private var routeObserver: NSObjectProtocol?
     private var loadTask: Task<Void, Never>?
     private var lyricsTask: Task<Void, Never>?
     private var noticeTask: Task<Void, Never>?
@@ -51,12 +53,28 @@ final class PlayerEngine: NSObject, ObservableObject {
     private var consecutiveFailures = 0
     private var nowPlayingInfo: [String: Any]?
     private var artworkForNowPlaying: MPMediaItemArtwork?
+    private var lastNowPlayingTick: TimeInterval?
 
     override init() {
         super.init()
         configureAudioSession()
         configureRemoteCommands()
         observePlayer()
+        UIApplication.shared.beginReceivingRemoteControlEvents()
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.updateNowPlaying() }
+        }
+        routeObserver = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.updateNowPlaying() }
+        }
     }
 
     // MARK: - 对外控制
@@ -204,6 +222,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         itemStatusObservation?.invalidate()
         itemStatusObservation = nil
         artworkForNowPlaying = nil
+        lastNowPlayingTick = nil
         current = song
         isLoading = true
         isPlaying = false
@@ -369,6 +388,23 @@ final class PlayerEngine: NSObject, ObservableObject {
         if let itemDuration = player.currentItem?.duration.seconds, itemDuration.isFinite, itemDuration > 0 {
             duration = itemDuration
         }
+        // 每秒把当前播放进度回写给系统 Now Playing 会话，保持锁屏 / 灵动岛进度准确并持续声明归属应用
+        guard isPlaying else { return }
+        if let last = lastNowPlayingTick, abs(currentTime - last) < 1 { return }
+        lastNowPlayingTick = currentTime
+        refreshNowPlayingProgress()
+    }
+
+    private func refreshNowPlayingProgress() {
+        let center = MPNowPlayingInfoCenter.default()
+        guard current != nil, var info = nowPlayingInfo else { return }
+        let total = duration > 0 ? duration : (current?.duration ?? 0)
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
+        info[MPMediaItemPropertyPlaybackDuration] = total
+        nowPlayingInfo = info
+        center.nowPlayingInfo = info
+        center.playbackState = isPlaying ? .playing : .paused
     }
 
     private func handleTimeControlChange(_ status: AVPlayer.TimeControlStatus) {
@@ -492,6 +528,7 @@ final class PlayerEngine: NSObject, ObservableObject {
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyIsLiveStream: false,
+            MPNowPlayingInfoPropertyExternalContentIdentifier: song.id,
         ]
         if let artworkForNowPlaying {
             info[MPMediaItemPropertyArtwork] = artworkForNowPlaying

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// 正在播放页（参考酷狗播放页布局）：
-/// 顶栏 返回 / 歌名+歌手 / 设置；中间封面或歌词；进度条带时间；控制区；底栏 收藏 / 歌词 / 下载 / 队列
+/// 正在播放页（参考酷狗布局）：
+/// 顶部安全区固定导航栏（返回 / 歌名+歌手 / 设置）；中间封面或歌词；
+/// 底部安全区固定面板（带时间的进度条 / 控制区 / 收藏·歌词·下载·队列）
 struct NowPlayingView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
@@ -16,34 +17,29 @@ struct NowPlayingView: View {
     var body: some View {
         ZStack {
             NowPlayingBackground(song: player.current)
-            GeometryReader { geometry in
-                VStack(spacing: 0) {
-                    if let song = player.current {
-                        topBar(song)
-                            .padding(.top, 4)
-                        contentArea(song)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding(.vertical, 8)
-                        progressSection
-                            .padding(.bottom, 4)
-                        controlsSection
-                            .padding(.bottom, 6)
-                        bottomRow(song)
-                    } else {
-                        Spacer()
-                        Text("还没有正在播放的歌曲")
-                            .font(.subheadline)
-                            .foregroundStyle(.white.opacity(0.6))
-                        Spacer()
-                    }
+            if let song = player.current {
+                GeometryReader { geometry in
+                    contentArea(song)
+                        .frame(width: geometry.size.width, height: geometry.size.height)
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 10)
-                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
+            } else {
+                Text("还没有正在播放的歌曲")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let song = player.current {
+                topBar(song)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let song = player.current {
+                bottomPanel(song)
             }
         }
         .preferredColorScheme(.dark)
-        // 右滑返回、下滑关闭；左滑切下一首（酷狗式手势）
+        // 右滑返回、下滑关闭；左滑切下一首
         .gesture(
             DragGesture(minimumDistance: 30)
                 .onEnded { value in
@@ -68,55 +64,66 @@ struct NowPlayingView: View {
         }
     }
 
-    // MARK: - 顶栏
+    // MARK: - 顶栏（固定，永不被内容挤出屏幕）
 
     private func topBar(_ song: Song) -> some View {
-        HStack(spacing: 12) {
-            circleButton(icon: "chevron.left", label: "返回") {
-                app.showNowPlaying = false
-            }
-
-            Spacer(minLength: 8)
-
-            VStack(spacing: 3) {
+        ZStack {
+            VStack(spacing: 2) {
                 Text(song.title.isEmpty ? "豆豆音乐" : song.title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
                 Text(song.artist.isEmpty ? "未知歌手" : song.artist)
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.62))
+                    .foregroundStyle(.white.opacity(0.65))
                     .lineLimit(1)
             }
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
+            .padding(.horizontal, 104)
+            .allowsHitTesting(false)
 
-            Spacer(minLength: 8)
-
-            circleButton(icon: "gearshape", label: "设置") {
-                showSettings = true
+            HStack(spacing: 0) {
+                pillButton(icon: "chevron.left", title: "返回", label: "返回") {
+                    app.showNowPlaying = false
+                }
+                Spacer(minLength: 0)
+                pillButton(icon: "gearshape", title: "设置", label: "设置") {
+                    showSettings = true
+                }
             }
         }
-        .frame(height: 46)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 6)
+        .background(
+            LinearGradient(
+                colors: [Color.black.opacity(0.45), Color.clear],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
     }
 
-    private func circleButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
+    private func pillButton(icon: String, title: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(Color.white.opacity(0.16), in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.32), lineWidth: 1))
-                .contentShape(Circle())
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .bold))
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 11)
+            .frame(height: 38)
+            .background(Color.white.opacity(0.18), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.38), lineWidth: 1))
+            .contentShape(Capsule())
         }
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(label)
-        .frame(width: 44, height: 44)
     }
 
-    // MARK: - 内容区（封面 / 歌词）
+    // MARK: - 中间内容（封面 / 歌词）
 
     @ViewBuilder
     private func contentArea(_ song: Song) -> some View {
@@ -129,7 +136,7 @@ struct NowPlayingView: View {
 
     private func artworkPanel(_ song: Song) -> some View {
         GeometryReader { geometry in
-            let side = max(120, min(geometry.size.width - 16, geometry.size.height - 8, 360))
+            let side = max(100, min(geometry.size.width - 44, geometry.size.height - 16, 360))
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 ArtworkView(url: song.coverURL, cornerRadius: 28)
@@ -145,10 +152,10 @@ struct NowPlayingView: View {
                     .overlay(alignment: .bottom) {
                         Text("轻点封面看歌词")
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.6))
+                            .foregroundStyle(.white.opacity(0.75))
                             .padding(.horizontal, 12)
                             .padding(.vertical, 5)
-                            .background(Color.black.opacity(0.35), in: Capsule())
+                            .background(Color.black.opacity(0.4), in: Capsule())
                             .padding(.bottom, 12)
                             .allowsHitTesting(false)
                     }
@@ -186,12 +193,12 @@ struct NowPlayingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollViewReader { proxy in
-                ScrollView(showsIndicators: false) {
+                ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 18) {
                         ForEach(Array(player.lyrics.enumerated()), id: \.element.id) { index, line in
                             Text(line.text)
-                                .font(.system(size: index == currentLyricIndex ? 22 : 17, weight: index == currentLyricIndex ? .bold : .medium))
-                                .foregroundStyle(index == currentLyricIndex ? Color.white : Color.white.opacity(0.40))
+                                .font(.system(size: index == currentLyricIndex ? 21 : 16, weight: index == currentLyricIndex ? .bold : .medium))
+                                .foregroundStyle(index == currentLyricIndex ? Color.white : Color.white.opacity(0.42))
                                 .multilineTextAlignment(.center)
                                 .lineLimit(nil)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -202,8 +209,8 @@ struct NowPlayingView: View {
                                 }
                         }
                     }
-                    .padding(.vertical, 30)
-                    .padding(.horizontal, 12)
+                    .padding(.vertical, 28)
+                    .padding(.horizontal, 24)
                     .frame(maxWidth: .infinity)
                 }
                 .mask {
@@ -234,7 +241,25 @@ struct NowPlayingView: View {
         }
     }
 
-    // MARK: - 进度条（带时间）
+    // MARK: - 底部面板
+
+    private func bottomPanel(_ song: Song) -> some View {
+        VStack(spacing: 10) {
+            progressSection
+            controlsSection
+            bottomRow(song)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background(
+            LinearGradient(
+                colors: [Color.clear, Color.black.opacity(0.55)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
+    }
 
     private var resolvedProgress: Double {
         isScrubbing ? scrubProgress : player.progress
@@ -245,13 +270,18 @@ struct NowPlayingView: View {
     }
 
     private var progressSection: some View {
-        VStack(spacing: 4) {
+        HStack(spacing: 8) {
+            Text(formatDuration(displayTime))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 40, alignment: .leading)
+
             GeometryReader { geometry in
                 let width = geometry.size.width
                 let progress = CGFloat(max(0, min(1, resolvedProgress)))
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.20))
+                        .fill(Color.white.opacity(0.22))
                         .frame(height: 5)
                     Capsule()
                         .fill(
@@ -287,35 +317,25 @@ struct NowPlayingView: View {
             }
             .frame(height: 22)
 
-            HStack {
-                Text(formatDuration(displayTime))
-                Spacer()
-                Text(formatDuration(max(0, player.duration)))
-            }
-            .font(.system(size: 11, weight: .medium).monospacedDigit())
-            .foregroundStyle(.white.opacity(0.62))
-            .padding(.horizontal, 2)
+            Text(formatDuration(max(0, player.duration)))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 40, alignment: .trailing)
         }
     }
-
-    // MARK: - 控制区
 
     private var controlsSection: some View {
         HStack(spacing: 0) {
             controlButton(icon: "shuffle", active: player.isShuffled) {
                 player.toggleShuffle()
             }
-            Spacer(minLength: 0)
-            controlButton(icon: "backward.fill", size: 27) {
+            controlButton(icon: "backward.fill", size: 25) {
                 player.previous()
             }
-            Spacer(minLength: 0)
             playButton
-            Spacer(minLength: 0)
-            controlButton(icon: "forward.fill", size: 27) {
+            controlButton(icon: "forward.fill", size: 25) {
                 player.next()
             }
-            Spacer(minLength: 0)
             controlButton(icon: player.repeatMode.symbol, active: player.repeatMode != .off) {
                 player.cycleRepeat()
             }
@@ -332,11 +352,12 @@ struct NowPlayingView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(active ? Theme.accent3 : Color.white.opacity(0.82))
+                .foregroundStyle(active ? Theme.accent3 : Color.white.opacity(0.85))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressableButtonStyle())
+        .frame(maxWidth: .infinity)
     }
 
     private var playButton: some View {
@@ -346,26 +367,25 @@ struct NowPlayingView: View {
             ZStack {
                 Circle()
                     .fill(Color.white)
-                    .frame(width: 70, height: 70)
-                    .shadow(color: Theme.accent.opacity(0.55), radius: 22, x: 0, y: 9)
+                    .frame(width: 66, height: 66)
+                    .shadow(color: Theme.accent.opacity(0.55), radius: 20, x: 0, y: 8)
                 if player.isLoading {
                     ProgressView()
                         .progressViewStyle(.circular)
                         .tint(Theme.background)
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 28, weight: .heavy))
+                        .font(.system(size: 26, weight: .heavy))
                         .foregroundStyle(Theme.background)
                         .offset(x: player.isPlaying ? 0 : 3)
                 }
             }
-            .frame(width: 78, height: 78)
+            .frame(width: 74, height: 74)
             .contentShape(Circle())
         }
         .buttonStyle(PressableButtonStyle())
+        .frame(maxWidth: .infinity)
     }
-
-    // MARK: - 底栏
 
     private func bottomRow(_ song: Song) -> some View {
         HStack(spacing: 8) {
@@ -374,49 +394,45 @@ struct NowPlayingView: View {
             } label: {
                 Image(systemName: library.isFavorite(song) ? "heart.fill" : "heart")
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(library.isFavorite(song) ? Theme.accent2 : Color.white.opacity(0.78))
-                    .frame(width: 44, height: 44)
+                    .foregroundStyle(library.isFavorite(song) ? Theme.accent2 : Color.white.opacity(0.82))
+                    .frame(width: 44, height: 42)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
+            .frame(maxWidth: .infinity)
             .accessibilityLabel("收藏")
-
-            Spacer(minLength: 0)
 
             Button {
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                     showLyrics.toggle()
                 }
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     Image(systemName: showLyrics ? "photo" : "quote.bubble")
                     Text(showLyrics ? "封面" : "歌词")
                 }
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .padding(.horizontal, 14)
+                .foregroundStyle(.white)
+                .padding(.horizontal, 13)
                 .frame(height: 36)
                 .contentShape(Capsule())
             }
             .buttonStyle(PressableButtonStyle())
             .glassSurface(cornerRadius: 18)
 
-            Spacer(minLength: 0)
-
             DownloadButton(song: song)
-
-            Spacer(minLength: 0)
 
             Button {
                 app.showQueue = true
             } label: {
                 Image(systemName: "list.bullet")
                     .font(.system(size: 19, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.78))
-                    .frame(width: 44, height: 44)
+                    .foregroundStyle(.white.opacity(0.82))
+                    .frame(width: 44, height: 42)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableButtonStyle())
+            .frame(maxWidth: .infinity)
             .accessibilityLabel("播放队列")
         }
     }
