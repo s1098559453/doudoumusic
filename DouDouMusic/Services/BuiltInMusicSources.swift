@@ -7,10 +7,11 @@ struct BuiltInSourceInfo: Identifiable, Hashable {
 }
 
 /// 内置播放音源：主界面信息仍来自网易云，播放直链只走这里的内置音源（不再直接走网易云 / 酷我官方解析）
-/// 顺序：1. JOOX（GD音乐台） 2. QQ音乐 3. GD音乐台网易云曲库 4. 用户导入的 .js 音源
+/// 并发竞速：JOOX（GD音乐台）/ 落月API QQ / QQ音乐内置 / GD音乐台网易云，最后用户导入 .js 兜底
 enum BuiltInMusicSources {
     static let all: [BuiltInSourceInfo] = [
         BuiltInSourceInfo(id: "joox", name: "JOOX（GD音乐台）", detail: "按歌名+歌手搜索原版，320K 优先"),
+        BuiltInSourceInfo(id: "vkeysqq", name: "QQ音乐（落月API）", detail: "直链接口，约 0.3 秒返回；试听自动丢弃"),
         BuiltInSourceInfo(id: "qq", name: "QQ音乐（内置）", detail: "QQ 搜索 + vkey 直链，原版匹配"),
         BuiltInSourceInfo(id: "gd-netease", name: "GD音乐台（网易云曲库）", detail: "GD 音乐台聚合接口，原版直链"),
         BuiltInSourceInfo(id: "js", name: "导入的 JS 音源", detail: "设置里导入 .js，最后兜底"),
@@ -28,6 +29,12 @@ enum BuiltInMusicSources {
             if SourceConfigStore.isEnabled("qq") {
                 group.addTask {
                     guard let url = await Self.resolveQQMusic(song: song) else { return nil }
+                    return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
+                }
+            }
+            if SourceConfigStore.isEnabled("vkeysqq") {
+                group.addTask {
+                    guard let url = await Self.resolveVkeysQQ(song: song) else { return nil }
                     return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
                 }
             }
@@ -65,7 +72,7 @@ enum BuiltInMusicSources {
         for attempt in 0..<attempts {
             if Task.isCancelled { return nil }
             var request = URLRequest(url: url)
-            request.timeoutInterval = 10
+            request.timeoutInterval = 6
             request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
             request.setValue("https://music.gdstudio.xyz/", forHTTPHeaderField: "Referer")
             if let (data, response) = try? await URLSession.shared.data(for: request),
@@ -79,11 +86,66 @@ enum BuiltInMusicSources {
         return nil
     }
 
+    private static let jooxCacheLock = NSLock()
+    private static var jooxIDCache: [String: String] = [:]
+    private static let jooxCacheDefaultsKey = "doudou.jooxIDCache"
+
+    private static func jooxCacheKey(_ song: Song) -> String {
+        normalize("\(song.title)|\(primaryArtist(song.artist))")
+    }
+
+    private static func loadJOOXCacheLocked() {
+        if jooxIDCache.isEmpty, let stored = UserDefaults.standard.dictionary(forKey: jooxCacheDefaultsKey) as? [String: String] {
+            jooxIDCache = stored
+        }
+    }
+
+    private static func cachedJOOXID(_ key: String) -> String? {
+        jooxCacheLock.lock()
+        defer { jooxCacheLock.unlock() }
+        loadJOOXCacheLocked()
+        return jooxIDCache[key]
+    }
+
+    private static func storeJOOXID(_ id: String, for key: String) {
+        jooxCacheLock.lock()
+        loadJOOXCacheLocked()
+        jooxIDCache[key] = id
+        UserDefaults.standard.set(jooxIDCache, forKey: jooxCacheDefaultsKey)
+        jooxCacheLock.unlock()
+    }
+
+    private static func removeJOOXID(_ key: String) {
+        jooxCacheLock.lock()
+        loadJOOXCacheLocked()
+        jooxIDCache.removeValue(forKey: key)
+        UserDefaults.standard.set(jooxIDCache, forKey: jooxCacheDefaultsKey)
+        jooxCacheLock.unlock()
+    }
+
+    private static func fetchJOOXURL(id: String, endpoint: String) async -> URL? {
+        for br in ["320", "128"] {
+            if Task.isCancelled { return nil }
+            guard let data = await gdRequest(endpoint: endpoint, ["types": "url", "source": "joox", "id": id, "br": br]),
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let urlString = json["url"] as? String, !urlString.isEmpty,
+                  let url = HTTPClient.normalizeURL(urlString) else { continue }
+            return url
+        }
+        return nil
+    }
+
     private static func resolveGDStudioJOOX(song: Song) async -> URL? {
         let query = "\(song.title) \(primaryArtist(song.artist))".trimmingCharacters(in: .whitespacesAndNewlines)
         let endpoint = SourceConfigStore.endpoint(for: "joox", fallback: "https://music-api.gdstudio.xyz/api.php")
-        guard !query.isEmpty,
-              let searchData = await gdRequest(endpoint: endpoint, ["types": "search", "source": "joox", "name": query, "count": "10", "pages": "1"]),
+        guard !query.isEmpty else { return nil }
+        let key = jooxCacheKey(song)
+        if let cachedID = cachedJOOXID(key) {
+            if let url = await fetchJOOXURL(id: cachedID, endpoint: endpoint) { return url }
+            removeJOOXID(key)
+        }
+
+        guard let searchData = await gdRequest(endpoint: endpoint, ["types": "search", "source": "joox", "name": query, "count": "10", "pages": "1"]),
               let results = try? JSONSerialization.jsonObject(with: searchData) as? [[String: Any]],
               !results.isEmpty else { return nil }
 
@@ -111,15 +173,8 @@ enum BuiltInMusicSources {
             best = (score, id)
         }
         guard let best else { return nil }
-        for br in ["320", "128"] {
-            if Task.isCancelled { return nil }
-            guard let data = await gdRequest(endpoint: endpoint, ["types": "url", "source": "joox", "id": best.id, "br": br]),
-                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let urlString = json["url"] as? String, !urlString.isEmpty,
-                  let url = HTTPClient.normalizeURL(urlString) else { continue }
-            return url
-        }
-        return nil
+        storeJOOXID(best.id, for: key)
+        return await fetchJOOXURL(id: best.id, endpoint: endpoint)
     }
 
     private static func resolveGDStudioNetease(song: Song) async -> URL? {
@@ -234,6 +289,49 @@ enum BuiltInMusicSources {
         return nil
     }
 
+    // MARK: - 落月 API（QQ 音乐快速直链）
+
+    private static func resolveVkeysQQ(song: Song) async -> URL? {
+        let query = "\(song.title) \(primaryArtist(song.artist))".trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return nil }
+        let endpoint = SourceConfigStore.endpoint(for: "vkeysqq", fallback: "https://api.vkeys.cn/v2/music/tencent")
+        var components = URLComponents(string: endpoint)
+        components?.queryItems = [
+            URLQueryItem(name: "word", value: query),
+            URLQueryItem(name: "choose", value: "1"),
+            URLQueryItem(name: "quality", value: "8"),
+        ]
+        guard let url = components?.url else { return nil }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        if let code = (json["code"] as? NSNumber)?.intValue, code != 200 { return nil }
+        var item: [String: Any]?
+        if let list = json["data"] as? [[String: Any]] {
+            item = list.first
+        } else if let dict = json["data"] as? [String: Any] {
+            item = dict
+        }
+        guard let item else { return nil }
+        let quality = (item["quality"] as? String) ?? ""
+        if quality.contains("试听") { return nil }
+        let returnedSong = (item["song"] as? String) ?? ""
+        let returnedSinger = (item["singer"] as? String) ?? ""
+        let targetTitle = normalize(song.title)
+        let targetArtist = normalize(primaryArtist(song.artist))
+        let candidateTitle = normalize(returnedSong)
+        guard candidateTitle == targetTitle || candidateTitle.contains(targetTitle) || targetTitle.contains(candidateTitle) else { return nil }
+        if !targetArtist.isEmpty {
+            let candidateArtist = normalize(returnedSinger)
+            guard candidateArtist.contains(targetArtist) || targetArtist.contains(candidateArtist) else { return nil }
+        }
+        guard let urlString = item["url"] as? String, !urlString.isEmpty, !urlString.contains("/RS02") else { return nil }
+        return HTTPClient.normalizeURL(urlString)
+    }
+
     // MARK: - Helpers
 
     static func checkHealth(hasScript: Bool, scriptName: String) async -> [SourceHealthStatus] {
@@ -258,6 +356,16 @@ enum BuiltInMusicSources {
             let ok = await probeQQ()
             let ms = Int(Date().timeIntervalSince(start) * 1000)
             statuses.append(SourceHealthStatus(id: "qq", name: "QQ音乐（内置）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（搜索接口无响应）"))
+        }
+
+        // QQ 音乐（落月 API）
+        if !SourceConfigStore.isEnabled("vkeysqq") {
+            statuses.append(SourceHealthStatus(id: "vkeysqq", name: "QQ音乐（落月API）", ok: false, detail: "已在远程配置中禁用"))
+        } else {
+            let start = Date()
+            let ok = await probeVkeysQQ()
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            statuses.append(SourceHealthStatus(id: "vkeysqq", name: "QQ音乐（落月API）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（接口无响应）"))
         }
 
         // GD 音乐台 · 网易云曲库
@@ -311,6 +419,24 @@ enum BuiltInMusicSources {
               let songDict = dataDict["song"] as? [String: Any],
               let list = songDict["list"] as? [[String: Any]] else { return false }
         return !list.isEmpty
+    }
+
+    private static func probeVkeysQQ() async -> Bool {
+        let endpoint = SourceConfigStore.endpoint(for: "vkeysqq", fallback: "https://api.vkeys.cn/v2/music/tencent")
+        var components = URLComponents(string: endpoint)
+        components?.queryItems = [
+            URLQueryItem(name: "word", value: "晴天 周杰伦"),
+            URLQueryItem(name: "choose", value: "1"),
+            URLQueryItem(name: "quality", value: "8"),
+        ]
+        guard let url = components?.url else { return false }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+        return (json["code"] as? NSNumber)?.intValue == 200 && json["data"] != nil
     }
 
     private static func primaryArtist(_ artist: String) -> String {

@@ -27,11 +27,12 @@ enum SourceConfigStore {
     static let lastCheckKey = "doudou.sourceConfigLastCheck"
 
     static let defaultPayload = SourceConfigPayload(
-        version: 1,
+        version: 2,
         updated: "2026-12-20",
         message: "内置默认配置",
         sources: [
             SourceEndpointConfig(id: "joox", enabled: true, endpoint: "https://music-api.gdstudio.xyz/api.php"),
+            SourceEndpointConfig(id: "vkeysqq", enabled: true, endpoint: "https://api.vkeys.cn/v2/music/tencent"),
             SourceEndpointConfig(id: "qq", enabled: true, endpoint: nil),
             SourceEndpointConfig(id: "gd-netease", enabled: true, endpoint: "https://music-api.gdstudio.xyz/api.php"),
             SourceEndpointConfig(id: "js", enabled: true, endpoint: nil),
