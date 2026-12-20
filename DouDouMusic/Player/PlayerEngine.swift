@@ -268,6 +268,12 @@ final class PlayerEngine: NSObject, ObservableObject {
             isPlaying = true
         }
         updateNowPlaying()
+        // 起播后稍后再声明一次，确保音频会话已激活后再被系统识别为 Now Playing 归属应用
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            guard let self, self.current?.id == song.id else { return }
+            self.updateNowPlaying()
+        }
         loadLyrics(for: song)
         // 后台补一个魔数探测：直链若是 11 秒试听片段（酷我 VIP 曲只有 ~181KB），直接报错让播放器跳到下一首
         let streamURL = url
@@ -395,13 +401,16 @@ final class PlayerEngine: NSObject, ObservableObject {
         let center = MPNowPlayingInfoCenter.default()
         guard current != nil, var info = nowPlayingInfo else { return }
         UIApplication.shared.beginReceivingRemoteControlEvents()
+        try? AVAudioSession.sharedInstance().setActive(true)
         let total = duration > 0 ? duration : (current?.duration ?? 0)
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
         info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
         info[MPMediaItemPropertyPlaybackDuration] = total
         nowPlayingInfo = info
+        let state: MPNowPlayingPlaybackState = isPlaying ? .playing : .paused
+        center.playbackState = state
         center.nowPlayingInfo = info
-        center.playbackState = isPlaying ? .playing : .paused
+        center.playbackState = state
     }
 
     private func handleTimeControlChange(_ status: AVPlayer.TimeControlStatus) {
@@ -534,9 +543,11 @@ final class PlayerEngine: NSObject, ObservableObject {
             info[MPMediaItemPropertyArtwork] = artworkForNowPlaying
         }
         nowPlayingInfo = info
+        let state: MPNowPlayingPlaybackState = isPlaying ? .playing : .paused
+        center.playbackState = state
         center.nowPlayingInfo = info
         // 只走系统「正在播放」通道：锁屏卡片 / 灵动岛由系统统一渲染，不再额外挂实时活动
-        center.playbackState = isPlaying ? .playing : .paused
+        center.playbackState = state
 
         guard let coverURL = song.coverURL else { return }
         let songID = song.id

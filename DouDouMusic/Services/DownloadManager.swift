@@ -16,7 +16,6 @@ final class DownloadManager: ObservableObject {
     @Published var notice: String?
     @Published private(set) var folderName: String = "豆豆音乐下载（App 文稿）"
 
-    private let resolver = MusicResolver()
     private let downloadSession: URLSession
     private var running: Set<String> = []
     private var noticeTask: Task<Void, Never>?
@@ -86,28 +85,36 @@ final class DownloadManager: ObservableObject {
         states[song.id] = .downloading(0)
         Task { [weak self] in
             guard let self else { return }
-            do {
-                let stream = try await self.resolver.resolve(song: song)
-                // 试听片段（VIP 曲在酷我只有 ~11 秒）直接判失败，不写文件
-                let total = try await Self.remoteSize(stream.url)
-                if let total, song.duration > 30, Double(total) < song.duration * 8_000 {
-                    throw MusicError.noSource
+            var lastMessage = "下载失败"
+            for attempt in 0..<2 {
+                do {
+                    let stream = try await MusicResolver().resolve(song: song)
+                    let total = try await Self.remoteSize(stream.url)
+                    if let total, song.duration > 30, Double(total) < song.duration * 8_000 {
+                        throw MusicError.noSource
+                    }
+                    let data = try await self.fetch(url: stream.url, songID: song.id)
+                    guard data.count > 8_192 else { throw DownloadError.invalidAudio }
+                    let bytes = [UInt8](data.prefix(4))
+                    let isID3 = bytes.count >= 3 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33
+                    let isMPEG = bytes.count >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0
+                    let isMP4 = bytes.count >= 4 && bytes[0] == 0x66 && bytes[1] == 0x74 && bytes[2] == 0x79 && bytes[3] == 0x70
+                    guard isID3 || isMPEG || isMP4 else { throw DownloadError.invalidAudio }
+                    let saved = try self.write(data: data, song: song)
+                    self.states[song.id] = .done(saved)
+                    self.post("已下载：\(saved)")
+                    self.running.remove(song.id)
+                    return
+                } catch {
+                    lastMessage = (error as? LocalizedError)?.errorDescription ?? "下载失败"
+                    if attempt == 0 {
+                        self.states[song.id] = .downloading(0)
+                        try? await Task.sleep(nanoseconds: 600_000_000)
+                    }
                 }
-                let data = try await self.fetch(url: stream.url, songID: song.id)
-                guard data.count > 8_192 else { throw DownloadError.invalidAudio }
-                let bytes = [UInt8](data.prefix(4))
-                let isID3 = bytes.count >= 3 && bytes[0] == 0x49 && bytes[1] == 0x44 && bytes[2] == 0x33
-                let isMPEG = bytes.count >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0
-                let isMP4 = bytes.count >= 4 && bytes[0] == 0x66 && bytes[1] == 0x74 && bytes[2] == 0x79 && bytes[3] == 0x70
-                guard isID3 || isMPEG || isMP4 else { throw DownloadError.invalidAudio }
-                let saved = try self.write(data: data, song: song)
-                self.states[song.id] = .done(saved)
-                self.post("已下载：\(saved)")
-            } catch {
-                let message = (error as? LocalizedError)?.errorDescription ?? "下载失败"
-                self.states[song.id] = .failed(message)
-                self.post("《\(song.title)》\(message)")
             }
+            self.states[song.id] = .failed(lastMessage)
+            self.post("《\(song.title)》\(lastMessage)")
             self.running.remove(song.id)
         }
     }

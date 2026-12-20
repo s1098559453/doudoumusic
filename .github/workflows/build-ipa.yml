@@ -118,6 +118,7 @@ jobs:
           - v1.4.1：修复封面背景图片撑宽播放页导致两侧按钮/进度时间被挤出；封面、歌词与背景随播放律动；补回 doudoumusic://nowplaying 跳转
           - v1.5.0：移除左滑切歌；歌词页独立律动；循环/随机切换显示中文提示；VIP 只播原版，找不到原版暂停；设置里用导入 .js 音源替代网易云 Cookie；补 UIApplicationSceneManifest 改善系统媒体跳转
           - v1.6.0：播放与下载直链改为只走内置音乐源（JOOX / QQ音乐 / GD音乐台 / 导入 JS），主界面搜索榜单仍走网易云；强化系统 Now Playing 回写
-          - v1.7.0：内置音源增加远程配置更新与健康检测（失效自动提示 / 可更新 endpoint）；修复下载请求头与超时；继续强化 Now Playing 归属"
+          - v1.7.0：内置音源增加远程配置更新与健康检测（失效自动提示 / 可更新 endpoint）；修复下载请求头与超时；继续强化 Now Playing 归属
+          - v1.7.1：下载失败自动重试并开放「文件」App 共享目录；Now Playing 起播后延迟二次声明与每秒会话激活"
           fi
           gh release view "$TAG" --json url -q .url
