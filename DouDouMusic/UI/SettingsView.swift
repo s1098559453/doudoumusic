@@ -223,7 +223,7 @@ struct SettingsView: View {
                 Text("作者：曹逗逗")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent2)
-                Text("版本 1.4.0 · iOS 26+ 液态玻璃界面")
+                Text("版本 1.4.1 · iOS 26+ 液态玻璃界面")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text("网易云曲库 · 酷我兜底 · 免费听歌")

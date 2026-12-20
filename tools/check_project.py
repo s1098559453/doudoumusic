@@ -64,9 +64,12 @@ def main():
     for key in ["UIBackgroundModes", "NSAppTransportSecurity", "CFBundleDisplayName", "UILaunchScreen"]:
         if key not in plist:
             errors.append(f"Info.plist missing {key}")
-    for forbidden in ["NSSupportsLiveActivities", "doudoumusic"]:
+    for forbidden in ["NSSupportsLiveActivities"]:
         if forbidden in plist:
             errors.append(f"Info.plist should be cleaned of {forbidden}")
+    for required in ["CFBundleURLTypes", "doudoumusic"]:
+        if required not in plist:
+            errors.append(f"Info.plist missing {required}")
 
     if "com.apple.product-type.app-extension" in pbx:
         errors.append("widget extension target should be removed")

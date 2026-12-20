@@ -37,6 +37,12 @@ struct RootView: View {
                 .environmentObject(library)
         }
         .preferredColorScheme(.dark)
+        .onOpenURL { url in
+            guard url.scheme == "doudoumusic" else { return }
+            if url.host == "nowplaying" || url.path == "/nowplaying" {
+                app.showNowPlaying = player.current != nil
+            }
+        }
         .onChange(of: player.current?.id) { _, _ in
             if let song = player.current {
                 library.recordPlay(song)

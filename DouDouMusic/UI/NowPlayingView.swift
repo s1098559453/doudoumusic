@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// 正在播放页（参考酷狗布局）：
-/// 顶部安全区固定导航栏（返回 / 歌名+歌手 / 设置）；中间封面或歌词；
-/// 底部安全区固定面板（带时间的进度条 / 控制区 / 收藏·歌词·下载·队列）
+/// 顶部固定导航；中间封面/歌词氛围律动；底部固定进度、时间与控制区。
 struct NowPlayingView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
@@ -14,10 +13,11 @@ struct NowPlayingView: View {
     @State private var addToPlaylistSong: Song?
     @State private var isScrubbing = false
     @State private var scrubProgress: Double = 0
+    @State private var ambient = false
 
     var body: some View {
         ZStack {
-            NowPlayingBackground(song: player.current)
+            NowPlayingBackground(song: player.current, ambient: ambient, isPlaying: player.isPlaying)
             if let song = player.current {
                 GeometryReader { geometry in
                     contentArea(song)
@@ -30,17 +30,12 @@ struct NowPlayingView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if let song = player.current {
-                topBar(song)
-            }
+            if let song = player.current { topBar(song) }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let song = player.current {
-                bottomPanel(song)
-            }
+            if let song = player.current { bottomPanel(song) }
         }
         .preferredColorScheme(.dark)
-        // 右滑返回、下滑关闭；左滑切下一首
         .gesture(
             DragGesture(minimumDistance: 30)
                 .onEnded { value in
@@ -57,18 +52,33 @@ struct NowPlayingView: View {
         )
         .interactiveDismissDisabled(true)
         .sheet(isPresented: $app.showQueue) {
-            QueueView()
-                .presentationDetents([.medium, .large])
+            QueueView().presentationDetents([.medium, .large])
         }
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
-        }
+        .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(item: $addToPlaylistSong) { song in
             AddToPlaylistSheet(song: song)
         }
+        .onAppear {
+            updateAmbient(player.isPlaying)
+        }
+        .onChange(of: player.isPlaying) { _, playing in
+            updateAmbient(playing)
+        }
     }
 
-    // MARK: - 顶栏（固定，永不被内容挤出屏幕）
+    /// 播放中持续呼吸律动；暂停时回落到静止状态
+    private func updateAmbient(_ playing: Bool) {
+        if playing {
+            ambient = false
+            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
+                ambient = true
+            }
+        } else {
+            withAnimation(.easeInOut(duration: 0.4)) {
+                ambient = false
+            }
+        }
+    }
 
     private func topBar(_ song: Song) -> some View {
         ZStack {
@@ -100,21 +110,15 @@ struct NowPlayingView: View {
         .padding(.top, 4)
         .padding(.bottom, 6)
         .background(
-            LinearGradient(
-                colors: [Color.black.opacity(0.45), Color.clear],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+            LinearGradient(colors: [Color.black.opacity(0.45), Color.clear], startPoint: .top, endPoint: .bottom)
         )
     }
 
     private func pillButton(icon: String, title: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .bold))
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                Image(systemName: icon).font(.system(size: 14, weight: .bold))
+                Text(title).font(.system(size: 13, weight: .semibold))
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 11)
@@ -126,8 +130,6 @@ struct NowPlayingView: View {
         .buttonStyle(PressableButtonStyle())
         .accessibilityLabel(label)
     }
-
-    // MARK: - 中间内容（封面 / 歌词）
 
     @ViewBuilder
     private func contentArea(_ song: Song) -> some View {
@@ -143,42 +145,50 @@ struct NowPlayingView: View {
             let side = max(100, min(geometry.size.width - 44, geometry.size.height - 16, 360))
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                ArtworkView(url: song.coverURL, cornerRadius: 28)
-                    .frame(width: side, height: side)
-                    .scaleEffect(player.isPlaying ? 1.0 : 0.94)
-                    .shadow(color: Color.black.opacity(0.55), radius: 36, x: 0, y: 22)
-                    .animation(.spring(response: 0.55, dampingFraction: 0.82), value: player.isPlaying)
-                    .onTapGesture {
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                            showLyrics = true
-                        }
+                ZStack {
+                    Circle()
+                        .fill(Theme.accent.opacity(ambient ? 0.34 : 0.12))
+                        .frame(width: side * 1.14, height: side * 1.14)
+                        .blur(radius: 34)
+                        .scaleEffect(ambient ? 1.07 : 0.93)
+                    Circle()
+                        .strokeBorder(
+                            LinearGradient(colors: [Theme.accent3.opacity(0.78), Theme.accent2.opacity(0.18)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                            lineWidth: 1.8
+                        )
+                        .frame(width: side + 20, height: side + 20)
+                        .scaleEffect(ambient ? 1.05 : 0.97)
+                        .opacity(ambient ? 0.68 : 0.2)
+                    ArtworkView(url: song.coverURL, cornerRadius: 28)
+                        .frame(width: side, height: side)
+                        .scaleEffect(player.isPlaying ? (ambient ? 1.012 : 0.992) : 0.94)
+                        .shadow(color: Theme.accent.opacity(ambient ? 0.55 : 0.26), radius: ambient ? 42 : 24, x: 0, y: 22)
+                }
+                .onTapGesture {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                        showLyrics = true
                     }
-                    .overlay(alignment: .bottom) {
-                        Text("轻点封面看歌词")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.75))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 5)
-                            .background(Color.black.opacity(0.4), in: Capsule())
-                            .padding(.bottom, 12)
-                            .allowsHitTesting(false)
-                    }
+                }
+                .overlay(alignment: .bottom) {
+                    Text("轻点封面看歌词")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 5)
+                        .background(Color.black.opacity(0.4), in: Capsule())
+                        .padding(.bottom, 12)
+                        .allowsHitTesting(false)
+                }
                 Spacer(minLength: 0)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }
     }
 
-    // MARK: - 歌词
-
     private var currentLyricIndex: Int {
         var result = -1
         for (index, line) in player.lyrics.enumerated() {
-            if line.time <= player.currentTime + 0.2 {
-                result = index
-            } else {
-                break
-            }
+            if line.time <= player.currentTime + 0.2 { result = index } else { break }
         }
         return result
     }
@@ -187,12 +197,8 @@ struct NowPlayingView: View {
     private var lyricsPanel: some View {
         if player.lyrics.isEmpty {
             VStack(spacing: 10) {
-                Image(systemName: "text.quote")
-                    .font(.title)
-                    .foregroundStyle(.white.opacity(0.35))
-                Text("暂无歌词")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.5))
+                Image(systemName: "text.quote").font(.title).foregroundStyle(.white.opacity(0.35))
+                Text("暂无歌词").font(.subheadline).foregroundStyle(.white.opacity(0.5))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -208,9 +214,9 @@ struct NowPlayingView: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .id("lyric-\(line.id)")
-                                .onTapGesture {
-                                    player.seek(toTime: line.time)
-                                }
+                                .scaleEffect(index == currentLyricIndex ? (ambient ? 1.035 : 0.995) : 1.0)
+                                .shadow(color: index == currentLyricIndex ? Theme.accent3.opacity(ambient ? 0.5 : 0.14) : .clear, radius: ambient ? 16 : 6)
+                                .onTapGesture { player.seek(toTime: line.time) }
                         }
                     }
                     .padding(.vertical, 28)
@@ -219,12 +225,7 @@ struct NowPlayingView: View {
                 }
                 .mask {
                     LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: 0),
-                            .init(color: .black, location: 0.12),
-                            .init(color: .black, location: 0.88),
-                            .init(color: .clear, location: 1),
-                        ],
+                        stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -245,8 +246,6 @@ struct NowPlayingView: View {
         }
     }
 
-    // MARK: - 底部面板
-
     private func bottomPanel(_ song: Song) -> some View {
         VStack(spacing: 10) {
             progressSection
@@ -256,45 +255,27 @@ struct NowPlayingView: View {
         .padding(.horizontal, 18)
         .padding(.top, 10)
         .padding(.bottom, 6)
-        .background(
-            LinearGradient(
-                colors: [Color.clear, Color.black.opacity(0.55)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        )
+        .background(LinearGradient(colors: [Color.clear, Color.black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
     }
 
-    private var resolvedProgress: Double {
-        isScrubbing ? scrubProgress : player.progress
-    }
-
-    private var displayTime: TimeInterval {
-        isScrubbing ? scrubProgress * player.duration : player.currentTime
-    }
+    private var resolvedProgress: Double { isScrubbing ? scrubProgress : player.progress }
+    private var displayTime: TimeInterval { isScrubbing ? scrubProgress * player.duration : player.currentTime }
 
     private var progressSection: some View {
         HStack(spacing: 8) {
             Text(formatDuration(displayTime))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white)
-                .frame(width: 40, alignment: .leading)
+                .frame(width: 48, alignment: .leading)
+                .minimumScaleFactor(0.7)
 
             GeometryReader { geometry in
                 let width = geometry.size.width
                 let progress = CGFloat(max(0, min(1, resolvedProgress)))
                 ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.22)).frame(height: 5)
                     Capsule()
-                        .fill(Color.white.opacity(0.22))
-                        .frame(height: 5)
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [Theme.accent3, Theme.accent2],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
+                        .fill(LinearGradient(colors: [Theme.accent3, Theme.accent2], startPoint: .leading, endPoint: .trailing))
                         .frame(width: max(5, width * progress), height: 5)
                     Circle()
                         .fill(Color.white)
@@ -313,46 +294,35 @@ struct NowPlayingView: View {
                         }
                         .onEnded { value in
                             let ratio = value.location.x / max(width, 1)
-                            let clamped = Double(max(0, min(1, ratio)))
                             isScrubbing = false
-                            player.seek(to: clamped)
+                            player.seek(to: Double(max(0, min(1, ratio))))
                         }
                 )
             }
             .frame(height: 22)
 
             Text(formatDuration(max(0, player.duration)))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.white)
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: 48, alignment: .trailing)
+                .minimumScaleFactor(0.7)
         }
+        .frame(height: 28)
+        .background(Color.black.opacity(0.16), in: Capsule())
     }
 
     private var controlsSection: some View {
         HStack(spacing: 0) {
-            controlButton(icon: "shuffle", active: player.isShuffled) {
-                player.toggleShuffle()
-            }
-            controlButton(icon: "backward.fill", size: 25) {
-                player.previous()
-            }
+            controlButton(icon: "shuffle", active: player.isShuffled) { player.toggleShuffle() }
+            controlButton(icon: "backward.fill", size: 25) { player.previous() }
             playButton
-            controlButton(icon: "forward.fill", size: 25) {
-                player.next()
-            }
-            controlButton(icon: player.repeatMode.symbol, active: player.repeatMode != .off) {
-                player.cycleRepeat()
-            }
+            controlButton(icon: "forward.fill", size: 25) { player.next() }
+            controlButton(icon: player.repeatMode.symbol, active: player.repeatMode != .off) { player.cycleRepeat() }
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func controlButton(
-        icon: String,
-        size: CGFloat = 20,
-        active: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
+    private func controlButton(icon: String, size: CGFloat = 20, active: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: size, weight: .semibold))
@@ -365,18 +335,14 @@ struct NowPlayingView: View {
     }
 
     private var playButton: some View {
-        Button {
-            player.togglePlayPause()
-        } label: {
+        Button { player.togglePlayPause() } label: {
             ZStack {
                 Circle()
                     .fill(Color.white)
                     .frame(width: 66, height: 66)
-                    .shadow(color: Theme.accent.opacity(0.55), radius: 20, x: 0, y: 8)
+                    .shadow(color: Theme.accent.opacity(0.55), radius: ambient ? 28 : 20, x: 0, y: 8)
                 if player.isLoading {
-                    ProgressView()
-                        .progressViewStyle(.circular)
-                        .tint(Theme.background)
+                    ProgressView().progressViewStyle(.circular).tint(Theme.background)
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                         .font(.system(size: 26, weight: .heavy))
@@ -393,9 +359,7 @@ struct NowPlayingView: View {
 
     private func bottomRow(_ song: Song) -> some View {
         HStack(spacing: 8) {
-            Button {
-                library.toggleFavorite(song)
-            } label: {
+            Button { library.toggleFavorite(song) } label: {
                 Image(systemName: library.isFavorite(song) ? "heart.fill" : "heart")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(library.isFavorite(song) ? Theme.accent2 : Color.white.opacity(0.82))
@@ -406,9 +370,7 @@ struct NowPlayingView: View {
             .frame(maxWidth: .infinity)
             .accessibilityLabel("收藏")
 
-            Button {
-                addToPlaylistSong = song
-            } label: {
+            Button { addToPlaylistSong = song } label: {
                 Image(systemName: "text.badge.plus")
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.82))
@@ -420,9 +382,7 @@ struct NowPlayingView: View {
             .accessibilityLabel("添加到歌单")
 
             Button {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
-                    showLyrics.toggle()
-                }
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { showLyrics.toggle() }
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: showLyrics ? "photo" : "quote.bubble")
@@ -439,9 +399,7 @@ struct NowPlayingView: View {
 
             DownloadButton(song: song)
 
-            Button {
-                app.showQueue = true
-            } label: {
+            Button { app.showQueue = true } label: {
                 Image(systemName: "list.bullet")
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.82))
@@ -455,31 +413,55 @@ struct NowPlayingView: View {
     }
 }
 
-/// 全屏播放页背景：封面放大模糊铺满 + 紫粉渐变
 struct NowPlayingBackground: View {
     let song: Song?
+    var ambient: Bool = false
+    var isPlaying: Bool = false
 
     var body: some View {
-        ZStack {
-            Theme.background
-            LinearGradient(
-                colors: [Theme.accent.opacity(0.5), Theme.accent2.opacity(0.25), Theme.background],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            if let url = song?.coverURL {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
-                        image
-                            .resizable()
-                            .scaledToFill()
-                            .blur(radius: 70, opaque: true)
-                            .saturation(1.4)
-                            .opacity(0.72)
+        GeometryReader { geometry in
+            let w = geometry.size.width
+            let h = geometry.size.height
+            ZStack {
+                Theme.background
+                LinearGradient(
+                    colors: [Theme.accent.opacity(ambient ? 0.62 : 0.46), Theme.accent2.opacity(ambient ? 0.34 : 0.22), Theme.background],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                if let url = song?.coverURL {
+                    AsyncImage(url: url) { phase in
+                        if case .success(let image) = phase {
+                            image
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: w + 120, height: h + 120)
+                                .clipped()
+                                .blur(radius: 64, opaque: true)
+                                .saturation(ambient ? 1.6 : 1.4)
+                                .scaleEffect(ambient ? 1.05 : 1.0)
+                                .opacity(ambient ? 0.78 : 0.66)
+                        } else {
+                            Color.clear
+                        }
                     }
+                    .frame(width: w, height: h)
+                    .clipped()
                 }
+                Circle()
+                    .fill(Theme.accent3.opacity(ambient ? 0.15 : 0.05))
+                    .frame(width: min(w, h) * 0.86, height: min(w, h) * 0.86)
+                    .blur(radius: 80)
+                    .offset(x: ambient ? -90 : -60, y: ambient ? -170 : -120)
+                Circle()
+                    .fill(Theme.accent2.opacity(ambient ? 0.13 : 0.04))
+                    .frame(width: min(w, h) * 0.7, height: min(w, h) * 0.7)
+                    .blur(radius: 90)
+                    .offset(x: ambient ? 110 : 80, y: ambient ? 190 : 140)
+                Color.black.opacity(0.32)
             }
-            Color.black.opacity(0.3)
+            .frame(width: w, height: h)
+            .clipped()
         }
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.6), value: song?.id)

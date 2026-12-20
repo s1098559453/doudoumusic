@@ -115,7 +115,9 @@ final class PlayerEngine: NSObject, ObservableObject {
 
     /// 每次起播前激活播放音频会话，确保锁屏 / 灵动岛的「系统正在播放」通道处于活跃状态
     private func beginPlayback() {
-        try? AVAudioSession.sharedInstance().setActive(true)
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setActive(true, options: [])
         player.play()
     }
 
