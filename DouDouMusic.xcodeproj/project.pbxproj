@@ -15,6 +15,8 @@
 		1F899AF0158334EE2673AF0F /* PlayerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D72BA6506BED49BC15D21C /* PlayerEngine.swift */; };
 		6671B2512C48DB401DD4DC20 /* DownloadManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97F4F88F512054D762C29E7A /* DownloadManager.swift */; };
 		42617AE9C0C96747794FC064 /* HTTPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13D4336B8E47B77A56372F6 /* HTTPClient.swift */; };
+		52029682D0AD2529CD7A6642 /* ImportSourceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53C500FF43BA813412D09FB2 /* ImportSourceManager.swift */; };
+		2BB4DE0576DBA6215F052E99 /* JSImportEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7F07291AB15CDF837FE53A1 /* JSImportEngine.swift */; };
 		9E6F7781DA922BAADE118C64 /* KuwoAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2E66ED142006D7E941FAF3 /* KuwoAPI.swift */; };
 		55A0EAEE2944675682880820 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C67A13451B790F5D988A282 /* LibraryStore.swift */; };
 		A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */; };
@@ -49,6 +51,8 @@
 		F3D72BA6506BED49BC15D21C /* PlayerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlayerEngine.swift"; sourceTree = "<group>"; };
 		97F4F88F512054D762C29E7A /* DownloadManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DownloadManager.swift"; sourceTree = "<group>"; };
 		A13D4336B8E47B77A56372F6 /* HTTPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HTTPClient.swift"; sourceTree = "<group>"; };
+		53C500FF43BA813412D09FB2 /* ImportSourceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImportSourceManager.swift"; sourceTree = "<group>"; };
+		C7F07291AB15CDF837FE53A1 /* JSImportEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JSImportEngine.swift"; sourceTree = "<group>"; };
 		6E2E66ED142006D7E941FAF3 /* KuwoAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KuwoAPI.swift"; sourceTree = "<group>"; };
 		3C67A13451B790F5D988A282 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryStore.swift"; sourceTree = "<group>"; };
 		1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LyricsParser.swift"; sourceTree = "<group>"; };
@@ -144,6 +148,8 @@
 			children = (
 				97F4F88F512054D762C29E7A /* DownloadManager.swift */,
 				A13D4336B8E47B77A56372F6 /* HTTPClient.swift */,
+				53C500FF43BA813412D09FB2 /* ImportSourceManager.swift */,
+				C7F07291AB15CDF837FE53A1 /* JSImportEngine.swift */,
 				6E2E66ED142006D7E941FAF3 /* KuwoAPI.swift */,
 				3C67A13451B790F5D988A282 /* LibraryStore.swift */,
 				1DF7F635D1C4C3D8785F1358 /* LyricsParser.swift */,
@@ -269,6 +275,8 @@
 				1F899AF0158334EE2673AF0F /* PlayerEngine.swift in Sources */,
 				6671B2512C48DB401DD4DC20 /* DownloadManager.swift in Sources */,
 				42617AE9C0C96747794FC064 /* HTTPClient.swift in Sources */,
+				52029682D0AD2529CD7A6642 /* ImportSourceManager.swift in Sources */,
+				2BB4DE0576DBA6215F052E99 /* JSImportEngine.swift in Sources */,
 				9E6F7781DA922BAADE118C64 /* KuwoAPI.swift in Sources */,
 				55A0EAEE2944675682880820 /* LibraryStore.swift in Sources */,
 				A741CAC7E07BC26608A61154 /* LyricsParser.swift in Sources */,
@@ -428,7 +436,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -455,7 +463,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.4.1;
+				MARKETING_VERSION = 1.5.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

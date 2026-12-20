@@ -250,9 +250,6 @@ final class PlayerEngine: NSObject, ObservableObject {
 
     private func startPlayback(song: Song, stream: ResolvedStream, autoPlay: Bool) {
         let url = stream.url
-        if let label = stream.alternativeLabel {
-            postNotice("《\(song.title)》VIP 原版不可用，正在播放免 VIP 替代版：\(label)")
-        }
         let item = AVPlayerItem(url: url)
         item.preferredForwardBufferDuration = 8
         itemStatusObservation?.invalidate()
@@ -315,13 +312,10 @@ final class PlayerEngine: NSObject, ObservableObject {
         guard current?.id == song.id else { return }
         consecutiveFailures += 1
         isLoading = false
-        if consecutiveFailures < max(queue.count, 1) {
-            postNotice("《\(song.title)》暂无完整音源（VIP 曲未找到替代版），已切到下一首")
-            next(auto: true)
-        } else {
-            isPlaying = false
-            postNotice("当前列表没有可完整播放的音源")
-        }
+        isPlaying = false
+        player.pause()
+        updateNowPlaying()
+        postNotice("《\(song.title)》暂无原版完整音源，已暂停播放")
     }
 
     private func stopAtEnd() {

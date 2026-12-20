@@ -23,7 +23,7 @@ enum MusicError: Error, LocalizedError {
         switch self {
         case .network: return "网络请求失败"
         case .parse: return "数据解析失败"
-        case .noSource: return "暂无可用音源"
+        case .noSource: return "暂无原版完整音源"
         }
     }
 }

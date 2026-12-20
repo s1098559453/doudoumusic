@@ -1,16 +1,16 @@
 import Foundation
 
-/// 解析结果：`alternativeLabel` 非 nil 表示当前直链是「免 VIP 替代版」（同名翻唱/其他歌手的完整可播版本）
+/// 解析结果：只接受原版完整直链
 struct ResolvedStream {
     let url: URL
-    let alternativeLabel: String?
 }
 
-/// 把 Song 解析成可播放直链。优先级：
-/// 1) 网易云 enhance（带登录 Cookie 时可出 VIP 完整直链；未登录时 VIP 曲返回 null）
+/// 把 Song 解析成可播放的原版直链。优先级：
+/// 1) 网易云官方直链（免费曲可出；VIP 曲未登录时返回空）
 /// 2) 网易云 outer 302
-/// 3) 酷我匹配原版 + antiserver（VIP 曲只有 ~11 秒试听片段，体积校验后丢弃）
-/// 4) 免 VIP 替代版：同名翻唱 / 其他歌手的完整可播版本（酷我搜索按标题匹配 + 时长打分）
+/// 3) 酷我同一歌手的原版匹配 + antiserver（体积校验，试听片段丢弃）
+/// 4) 用户导入的 .js 音源（resolve(song) 或 LX 风格脚本）
+/// 任何一步都只接受原版；找不到原版就抛错，由播放器暂停，不播放翻唱 / 试听片段。
 actor MusicResolver {
     private var cache: [String: (stream: ResolvedStream, fetchedAt: Date)] = [:]
     private let cacheLifetime: TimeInterval = 8 * 60
@@ -19,60 +19,58 @@ actor MusicResolver {
         if let hit = cache[song.id], Date().timeIntervalSince(hit.fetchedAt) < cacheLifetime {
             return hit.stream
         }
-        let stream: ResolvedStream?
-        switch song.source {
-        case .netease:
-            stream = await resolveNetEase(song)
-        case .kuwo:
-            stream = await resolveKuwo(song)
-        }
-        guard let stream else { throw MusicError.noSource }
+        guard let stream = await resolveOriginal(song) else { throw MusicError.noSource }
         cache[song.id] = (stream, Date())
         return stream
     }
 
-    private func resolveNetEase(_ song: Song) async -> ResolvedStream? {
+    private func resolveOriginal(_ song: Song) async -> ResolvedStream? {
+        if let url = await resolveBuiltIn(song) {
+            return ResolvedStream(url: url)
+        }
+        // 内置音源拿不到原版时，尝试用户导入的 JS 音源
+        if let jsURL = await JSImportEngine.shared.resolve(song: song),
+           await isLikelyFullLength(jsURL, expectedDuration: song.duration) {
+            return ResolvedStream(url: jsURL)
+        }
+        return nil
+    }
+
+    private func resolveBuiltIn(_ song: Song) async -> URL? {
+        switch song.source {
+        case .netease:
+            return await resolveNetEase(song)
+        case .kuwo:
+            return await resolveKuwo(song)
+        }
+    }
+
+    private func resolveNetEase(_ song: Song) async -> URL? {
         let preferred = AudioQuality.current.bitrate
-        // 网易云官方直链：先按所选码率，再降到 128K
         for bitrate in ([preferred, 128000] as [Int]).uniqued() {
             if let url = try? await NetEaseAPI.streamURL(id: song.sourceId, bitrate: bitrate),
                await isLikelyFullLength(url, expectedDuration: song.duration) {
-                return ResolvedStream(url: url, alternativeLabel: nil)
+                return url
             }
         }
         if let url = try? await NetEaseAPI.outerURL(id: song.sourceId),
            await isLikelyFullLength(url, expectedDuration: song.duration) {
-            return ResolvedStream(url: url, alternativeLabel: nil)
+            return url
         }
         if let rid = try? await KuwoAPI.bestMatch(title: song.title, artist: song.artist, duration: song.duration),
            let url = try? await KuwoAPI.streamURL(rid: rid, expectedDuration: song.duration) {
-            return ResolvedStream(url: url, alternativeLabel: nil)
+            return url
         }
-        return await resolveAlternative(song)
+        return nil
     }
 
-    private func resolveKuwo(_ song: Song) async -> ResolvedStream? {
+    private func resolveKuwo(_ song: Song) async -> URL? {
         if let url = try? await KuwoAPI.streamURL(rid: song.sourceId, expectedDuration: song.duration) {
-            return ResolvedStream(url: url, alternativeLabel: nil)
+            return url
         }
         if let rid = try? await KuwoAPI.bestMatch(title: song.title, artist: song.artist, duration: song.duration),
            let url = try? await KuwoAPI.streamURL(rid: rid, expectedDuration: song.duration) {
-            return ResolvedStream(url: url, alternativeLabel: nil)
-        }
-        return await resolveAlternative(song)
-    }
-
-    /// 免 VIP 替代版：找同名、时长接近、非伴奏/非片段/非改编的完整可播版本（通常是翻唱）
-    private func resolveAlternative(_ song: Song) async -> ResolvedStream? {
-        let alternatives = (try? await KuwoAPI.alternativeMatches(title: song.title, duration: song.duration)) ?? []
-        var tried = 0
-        for alternative in alternatives {
-            if tried >= 5 { break }
-            tried += 1
-            let expected = alternative.duration > 30 ? alternative.duration : song.duration
-            if let url = try? await KuwoAPI.streamURL(rid: alternative.rid, expectedDuration: expected) {
-                return ResolvedStream(url: url, alternativeLabel: "\(alternative.title) · \(alternative.artist)")
-            }
+            return url
         }
         return nil
     }

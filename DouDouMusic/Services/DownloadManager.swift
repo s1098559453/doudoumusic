@@ -97,11 +97,7 @@ final class DownloadManager: ObservableObject {
                 guard isID3 || isMPEG || isMP4 else { throw MusicError.noSource }
                 let saved = try self.write(data: data, song: song)
                 self.states[song.id] = .done(saved)
-                if let label = stream.alternativeLabel {
-                    self.post("已下载免 VIP 替代版：\(label) → \(saved)")
-                } else {
-                    self.post("已下载：\(saved)")
-                }
+                self.post("已下载：\(saved)")
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? "下载失败"
                 self.states[song.id] = .failed(message)

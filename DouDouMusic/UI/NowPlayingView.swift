@@ -14,6 +14,8 @@ struct NowPlayingView: View {
     @State private var isScrubbing = false
     @State private var scrubProgress: Double = 0
     @State private var ambient = false
+    @State private var modeHint: String?
+    @State private var hintTask: Task<Void, Never>?
 
     var body: some View {
         ZStack {
@@ -27,6 +29,19 @@ struct NowPlayingView: View {
                 Text("还没有正在播放的歌曲")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .overlay(alignment: .top) {
+            if let modeHint {
+                Text(modeHint)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Color.black.opacity(0.68), in: Capsule())
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
+                    .padding(.top, 10)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -45,8 +60,6 @@ struct NowPlayingView: View {
                         app.showNowPlaying = false
                     } else if dx > 90, abs(dx) > abs(dy) * 1.2 {
                         app.showNowPlaying = false
-                    } else if dx < -90, abs(dx) > abs(dy) * 1.5 {
-                        player.next()
                     }
                 }
         )
@@ -77,6 +90,29 @@ struct NowPlayingView: View {
             withAnimation(.easeInOut(duration: 0.4)) {
                 ambient = false
             }
+        }
+    }
+
+    /// 播放模式切换提示（中文），1.6 秒后自动消失
+    private func showModeHint(_ text: String) {
+        hintTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            modeHint = text
+        }
+        hintTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.25)) {
+                modeHint = nil
+            }
+        }
+    }
+
+    private func repeatModeTitle(_ mode: RepeatMode) -> String {
+        switch mode {
+        case .off: return "顺序播放"
+        case .all: return "列表循环"
+        case .one: return "单曲循环"
         }
     }
 
@@ -134,7 +170,13 @@ struct NowPlayingView: View {
     @ViewBuilder
     private func contentArea(_ song: Song) -> some View {
         if showLyrics {
-            lyricsPanel
+            NowPlayingLyricsPanel(
+                lyrics: player.lyrics,
+                currentTime: player.currentTime,
+                isPlaying: player.isPlaying
+            ) { time in
+                player.seek(toTime: time)
+            }
         } else {
             artworkPanel(song)
         }
@@ -182,67 +224,6 @@ struct NowPlayingView: View {
                 Spacer(minLength: 0)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-    }
-
-    private var currentLyricIndex: Int {
-        var result = -1
-        for (index, line) in player.lyrics.enumerated() {
-            if line.time <= player.currentTime + 0.2 { result = index } else { break }
-        }
-        return result
-    }
-
-    @ViewBuilder
-    private var lyricsPanel: some View {
-        if player.lyrics.isEmpty {
-            VStack(spacing: 10) {
-                Image(systemName: "text.quote").font(.title).foregroundStyle(.white.opacity(0.35))
-                Text("暂无歌词").font(.subheadline).foregroundStyle(.white.opacity(0.5))
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            ScrollViewReader { proxy in
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(spacing: 18) {
-                        ForEach(Array(player.lyrics.enumerated()), id: \.element.id) { index, line in
-                            Text(line.text)
-                                .font(.system(size: index == currentLyricIndex ? 21 : 16, weight: index == currentLyricIndex ? .bold : .medium))
-                                .foregroundStyle(index == currentLyricIndex ? Color.white : Color.white.opacity(0.42))
-                                .multilineTextAlignment(.center)
-                                .lineLimit(nil)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .center)
-                                .id("lyric-\(line.id)")
-                                .scaleEffect(index == currentLyricIndex ? (ambient ? 1.035 : 0.995) : 1.0)
-                                .shadow(color: index == currentLyricIndex ? Theme.accent3.opacity(ambient ? 0.5 : 0.14) : .clear, radius: ambient ? 16 : 6)
-                                .onTapGesture { player.seek(toTime: line.time) }
-                        }
-                    }
-                    .padding(.vertical, 28)
-                    .padding(.horizontal, 24)
-                    .frame(maxWidth: .infinity)
-                }
-                .mask {
-                    LinearGradient(
-                        stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .onChange(of: currentLyricIndex) { _, newValue in
-                    guard player.lyrics.indices.contains(newValue) else { return }
-                    withAnimation(.easeInOut(duration: 0.4)) {
-                        proxy.scrollTo("lyric-\(player.lyrics[newValue].id)", anchor: .center)
-                    }
-                }
-                .onAppear {
-                    if player.lyrics.indices.contains(currentLyricIndex) {
-                        proxy.scrollTo("lyric-\(player.lyrics[currentLyricIndex].id)", anchor: .center)
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -313,11 +294,17 @@ struct NowPlayingView: View {
 
     private var controlsSection: some View {
         HStack(spacing: 0) {
-            controlButton(icon: "shuffle", active: player.isShuffled) { player.toggleShuffle() }
+            controlButton(icon: "shuffle", active: player.isShuffled) {
+                player.toggleShuffle()
+                showModeHint(player.isShuffled ? "随机播放：开" : "随机播放：关")
+            }
             controlButton(icon: "backward.fill", size: 25) { player.previous() }
             playButton
             controlButton(icon: "forward.fill", size: 25) { player.next() }
-            controlButton(icon: player.repeatMode.symbol, active: player.repeatMode != .off) { player.cycleRepeat() }
+            controlButton(icon: player.repeatMode.symbol, active: player.repeatMode != .off) {
+                player.cycleRepeat()
+                showModeHint(repeatModeTitle(player.repeatMode))
+            }
         }
         .frame(maxWidth: .infinity)
     }
@@ -465,5 +452,119 @@ struct NowPlayingBackground: View {
         }
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.6), value: song?.id)
+    }
+}
+
+/// 歌词页独立律动：本地 pulse 状态保证切换到歌词页时也能立即开始呼吸动画
+private struct NowPlayingLyricsPanel: View {
+    let lyrics: [LyricLine]
+    let currentTime: TimeInterval
+    let isPlaying: Bool
+    let onSeek: (TimeInterval) -> Void
+
+    @State private var pulse = false
+
+    private var currentIndex: Int {
+        var result = -1
+        for (index, line) in lyrics.enumerated() {
+            if line.time <= currentTime + 0.2 { result = index } else { break }
+        }
+        return result
+    }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Theme.accent.opacity(pulse ? 0.22 : 0.06))
+                .frame(width: 300, height: 300)
+                .blur(radius: 70)
+                .scaleEffect(pulse ? 1.16 : 0.9)
+                .offset(x: pulse ? -46 : -10, y: pulse ? -70 : -20)
+            Circle()
+                .fill(Theme.accent2.opacity(pulse ? 0.16 : 0.04))
+                .frame(width: 260, height: 260)
+                .blur(radius: 80)
+                .scaleEffect(pulse ? 0.92 : 1.1)
+                .offset(x: pulse ? 64 : 20, y: pulse ? 90 : 30)
+
+            if lyrics.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "text.quote")
+                        .font(.title)
+                        .foregroundStyle(.white.opacity(0.35))
+                    Text("暂无歌词")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(spacing: 18) {
+                            ForEach(Array(lyrics.enumerated()), id: \.element.id) { index, line in
+                                let isCurrent = index == currentIndex
+                                Text(line.text)
+                                    .font(.system(size: isCurrent ? 21 : 16, weight: isCurrent ? .bold : .medium))
+                                    .foregroundStyle(isCurrent ? Color.white : Color.white.opacity(0.42))
+                                    .multilineTextAlignment(.center)
+                                    .lineLimit(nil)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .center)
+                                    .scaleEffect(isCurrent && isPlaying ? (pulse ? 1.06 : 0.98) : 1.0)
+                                    .offset(y: isCurrent && isPlaying ? (pulse ? -2 : 2) : 0)
+                                    .shadow(
+                                        color: isCurrent ? Theme.accent3.opacity(isPlaying ? (pulse ? 0.75 : 0.18) : 0.22) : .clear,
+                                        radius: isPlaying ? (pulse ? 20 : 6) : 8
+                                    )
+                                    .id("lyric-\(line.id)")
+                                    .onTapGesture { onSeek(line.time) }
+                            }
+                        }
+                        .padding(.vertical, 28)
+                        .padding(.horizontal, 24)
+                        .frame(maxWidth: .infinity)
+                    }
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0),
+                                .init(color: .black, location: 0.12),
+                                .init(color: .black, location: 0.88),
+                                .init(color: .clear, location: 1),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .onChange(of: currentIndex) { _, newValue in
+                        guard lyrics.indices.contains(newValue) else { return }
+                        withAnimation(.easeInOut(duration: 0.4)) {
+                            proxy.scrollTo("lyric-\(lyrics[newValue].id)", anchor: .center)
+                        }
+                    }
+                    .onAppear {
+                        if lyrics.indices.contains(currentIndex) {
+                            proxy.scrollTo("lyric-\(lyrics[currentIndex].id)", anchor: .center)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear { updatePulse(isPlaying) }
+        .onChange(of: isPlaying) { _, playing in updatePulse(playing) }
+    }
+
+    private func updatePulse(_ playing: Bool) {
+        if playing {
+            pulse = false
+            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
+                pulse = true
+            }
+        } else {
+            withAnimation(.easeInOut(duration: 0.4)) {
+                pulse = false
+            }
+        }
     }
 }

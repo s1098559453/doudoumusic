@@ -194,23 +194,12 @@ enum NetEaseAPI {
         )
     }
 
-    /// 可选的网易云账号 Cookie（设置里填入，含 MUSIC_U=xxx）。
-    /// 带了有效会员 Cookie，enhance 接口可返回 VIP 曲的完整直链。
-    static var cookie: String {
-        (UserDefaults.standard.string(forKey: "doudou.neteaseCookie") ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     private static func baseRequest(_ url: URL) -> URLRequest {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
         request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
         request.setValue("https://music.163.com/", forHTTPHeaderField: "Referer")
         request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
-        let stored = cookie
-        if !stored.isEmpty {
-            request.setValue(stored, forHTTPHeaderField: "Cookie")
-        }
         return request
     }
 

@@ -6,10 +6,12 @@ struct SettingsView: View {
     @EnvironmentObject private var app: AppState
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var downloads: DownloadManager
+    @EnvironmentObject private var importSource: ImportSourceManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmReset: ResetTarget?
     @State private var showFolderPicker = false
+    @State private var showSourcePicker = false
 
     private enum ResetTarget: String, Identifiable {
         case favorites
@@ -44,7 +46,7 @@ struct SettingsView: View {
                         qualityCard
                         aboutCard
                         downloadCard
-                        cookieCard
+                        importCard
                         vipCard
                         dataCard
                         sourceCard
@@ -86,6 +88,13 @@ struct SettingsView: View {
             }
             .ignoresSafeArea()
         }
+        .sheet(isPresented: $showSourcePicker) {
+            SourceFilePicker { url in
+                importSource.importScript(from: url)
+                showSourcePicker = false
+            }
+            .ignoresSafeArea()
+        }
     }
 
     // MARK: - 音质
@@ -101,7 +110,7 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.segmented)
-            Text("优先按所选码率向网易云取直链；取不到时自动降到 128K，再不行就切换酷我音源。")
+            Text("优先按所选码率向网易云取原版直链；取不到时自动降到 128K，再尝试酷我同歌手原版与导入的 .js 音源。")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)
@@ -164,23 +173,58 @@ struct SettingsView: View {
         .glassSurface(cornerRadius: 24)
     }
 
-    // MARK: - 网易云 Cookie（可选）
+    // MARK: - 导入 JS 音源
 
-    private var cookieCard: some View {
+    private var importCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("网易云登录状态（可选，解锁 VIP 原始版）")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .fixedSize(horizontal: false, vertical: true)
-            TextField("", text: $library.neteaseCookie, prompt: Text("粘贴含 MUSIC_U= 的 Cookie").foregroundStyle(.white.opacity(0.4)))
-                .font(.caption)
-                .foregroundStyle(.white)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .padding(.horizontal, 12)
-                .frame(height: 40)
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text("不填时：VIP 原版不可播，会自动找「免 VIP 替代版」——同名翻唱/其他歌手的完整可播版本，并在顶部提示。填了自己账号的 Cookie 后，解析器会带上它请求网易云直链，会员可完整播放 VIP 原版（Cookie 只存在本机）。")
+            HStack(spacing: 8) {
+                Image(systemName: "doc.badge.plus")
+                    .foregroundStyle(Theme.accent3)
+                Text("导入音源（.js 原版解析）")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+            }
+            Text(importSource.displayName)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(importSource.hasScript ? Theme.accent3 : Color.white.opacity(0.55))
+                .lineLimit(1)
+            HStack(spacing: 10) {
+                Button {
+                    showSourcePicker = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.down")
+                        Text("导入 .js 音源")
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(height: 38)
+                    .background(Color.white.opacity(0.10), in: Capsule())
+                }
+                .buttonStyle(PressableButtonStyle())
+                if importSource.hasScript {
+                    Button {
+                        importSource.removeScript()
+                    } label: {
+                        Text("移除音源")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .padding(.horizontal, 12)
+                            .frame(height: 38)
+                            .background(Color.white.opacity(0.07), in: Capsule())
+                    }
+                    .buttonStyle(PressableButtonStyle())
+                }
+            }
+            if let lastError = importSource.lastError {
+                Text(lastError)
+                    .font(.caption)
+                    .foregroundStyle(Theme.accent2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text("脚本在 App 内用 JavaScriptCore 执行，在网易云 / 酷我拿不到原版时兜底。写法一：定义 resolve(song) 并返回原版音频 URL 字符串或 {url:\"\"}；写法二：兼容 LX 风格 lx.on('request', ...)，返回 Promise 或字符串。可用 httpGet(url, headers)、httpPost(url, body, headers) 同步发请求。song 字段：id、source、sourceId、title、artist、album、duration、fee、isVIP。返回的直链会做完整时长校验，只接受原版完整音源。")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)
@@ -190,18 +234,18 @@ struct SettingsView: View {
         .glassSurface(cornerRadius: 24)
     }
 
-    // MARK: - 免 VIP 说明
+    // MARK: - 原版音源说明
 
     private var vipCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .foregroundStyle(Theme.accent2)
-                Text("免 VIP 播放是怎么做的")
+                Text("原版播放规则")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
             }
-            Text("1. 免费曲：网易云直接给完整直链。\n2. VIP 曲：网易云直链为空 → 酷我原版只给 11 秒试听 → 自动校验体积并丢弃 → 按歌名在酷我搜同名完整版（翻唱 / 其他歌手），时长接近的优先，伴奏、DJ、铃声、片段一律排除 → 完整播放。\n3. 替代版会在顶部提示「免 VIP 替代版：歌名 · 歌手」。找不到替代版就跳到下一首。\n4. 下载与播放走同一条解析链，只下载完整曲，不落试听片段。")
+            Text("1. 免费曲：网易云直接给完整直链，正常播放。\n2. VIP 曲：只接受原版完整直链。网易云官方直链 → 酷我同一歌手的原版 → 导入的 .js 音源；歌手不一致的翻唱 / 平替直接排除，试听片段按体积校验丢弃。\n3. 所有渠道都拿不到原版完整音源时，播放器停在当前歌曲并暂停，不会自动切歌，也不会播放翻唱版。\n4. 下载与播放走同一条解析链，只下载原版完整曲目。")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
@@ -223,7 +267,7 @@ struct SettingsView: View {
                 Text("作者：曹逗逗")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent2)
-                Text("版本 1.4.1 · iOS 26+ 液态玻璃界面")
+                Text("版本 1.5.0 · iOS 26+ 液态玻璃界面")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text("网易云曲库 · 酷我兜底 · 免费听歌")
@@ -308,7 +352,7 @@ struct SettingsView: View {
             Text("音源说明")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
-            Text("搜索、榜单、歌词来自网易云音乐公开接口。播放与下载优先取网易云直链，其次酷我原版，最后免 VIP 替代版；每条直链都做体积校验，试听片段不会进入播放队列或下载目录。直链带时效，每次播放实时解析。")
+            Text("搜索、榜单、歌词来自网易云音乐公开接口。播放与下载只接受原版：网易云直链 → 酷我同歌手原版 → 导入的 .js 音源；每条直链都做体积校验，试听片段不会进入播放队列或下载目录。找不到原版时暂停在当前歌曲。直链带时效，每次播放实时解析。")
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
@@ -327,6 +371,36 @@ struct FolderPicker: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.folder], asCopy: false)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        picker.shouldShowFileExtensions = true
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {}
+    }
+}
+
+/// 用系统「文件」App 选择一个 .js 音源脚本
+struct SourceFilePicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let jsType = UTType(filenameExtension: "js") ?? .plainText
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [jsType, .plainText, .data], asCopy: true)
         picker.delegate = context.coordinator
         picker.allowsMultipleSelection = false
         picker.shouldShowFileExtensions = true
