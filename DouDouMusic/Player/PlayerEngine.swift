@@ -54,6 +54,7 @@ final class PlayerEngine: NSObject, ObservableObject {
     private var nowPlayingInfo: [String: Any]?
     private var artworkForNowPlaying: MPMediaItemArtwork?
     private var lastNowPlayingTick: TimeInterval?
+    private var currentStreamURL: URL?
 
     override init() {
         super.init()
@@ -251,6 +252,7 @@ final class PlayerEngine: NSObject, ObservableObject {
     private func startPlayback(song: Song, stream: ResolvedStream, autoPlay: Bool) {
         let url = stream.url
         let item = AVPlayerItem(url: url)
+        currentStreamURL = url
         item.preferredForwardBufferDuration = 8
         itemStatusObservation?.invalidate()
         itemStatusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
@@ -406,6 +408,7 @@ final class PlayerEngine: NSObject, ObservableObject {
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
         info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? 1.0 : 0.0
         info[MPMediaItemPropertyPlaybackDuration] = total
+        info[MPNowPlayingInfoPropertyCurrentPlaybackDate] = Date()
         nowPlayingInfo = info
         let state: MPNowPlayingPlaybackState = isPlaying ? .playing : .paused
         center.playbackState = state
@@ -539,6 +542,10 @@ final class PlayerEngine: NSObject, ObservableObject {
             MPNowPlayingInfoPropertyPlaybackQueueIndex: max(queueIndex, 0),
             MPNowPlayingInfoPropertyPlaybackQueueCount: max(queue.count, 1),
         ]
+        if let currentStreamURL {
+            info[MPNowPlayingInfoPropertyAssetURL] = currentStreamURL
+        }
+        info[MPNowPlayingInfoPropertyCurrentPlaybackDate] = Date()
         if let artworkForNowPlaying {
             info[MPMediaItemPropertyArtwork] = artworkForNowPlaying
         }

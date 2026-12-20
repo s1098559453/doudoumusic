@@ -17,25 +17,37 @@ enum BuiltInMusicSources {
     ]
 
     static func resolve(song: Song) async -> URL? {
-        // 1) JOOX (GDStudio)
-        if SourceConfigStore.isEnabled("joox"),
-           let url = await resolveGDStudioJOOX(song: song),
-           await isFullLength(url, expectedDuration: song.duration) {
-            return url
+        // 并发竞速：JOOX / QQ / GD 网易云同时请求，哪个先返回可用的完整原版就用哪个，减少等待
+        let raced = await withTaskGroup(of: URL?.self) { group -> URL? in
+            if SourceConfigStore.isEnabled("joox") {
+                group.addTask {
+                    guard let url = await Self.resolveGDStudioJOOX(song: song) else { return nil }
+                    return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
+                }
+            }
+            if SourceConfigStore.isEnabled("qq") {
+                group.addTask {
+                    guard let url = await Self.resolveQQMusic(song: song) else { return nil }
+                    return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
+                }
+            }
+            if SourceConfigStore.isEnabled("gd-netease") {
+                group.addTask {
+                    guard let url = await Self.resolveGDStudioNetease(song: song) else { return nil }
+                    return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
+                }
+            }
+            for await result in group {
+                if let result {
+                    group.cancelAll()
+                    return result
+                }
+            }
+            return nil
         }
-        // 2) QQ Music
-        if SourceConfigStore.isEnabled("qq"),
-           let url = await resolveQQMusic(song: song),
-           await isFullLength(url, expectedDuration: song.duration) {
-            return url
-        }
-        // 3) GDStudio netease source
-        if SourceConfigStore.isEnabled("gd-netease"),
-           let url = await resolveGDStudioNetease(song: song),
-           await isFullLength(url, expectedDuration: song.duration) {
-            return url
-        }
-        // 4) Imported JS source
+        if let raced { return raced }
+
+        // 最后兜底：用户导入的 JS 音源
         if SourceConfigStore.isEnabled("js"),
            let url = await JSImportEngine.shared.resolve(song: song),
            await isFullLength(url, expectedDuration: song.duration) {
@@ -46,13 +58,14 @@ enum BuiltInMusicSources {
 
     // MARK: - GDStudio (JOOX / netease)
 
-    private static func gdRequest(endpoint: String, _ params: [String: String], attempts: Int = 4) async -> Data? {
+    private static func gdRequest(endpoint: String, _ params: [String: String], attempts: Int = 2) async -> Data? {
         var components = URLComponents(string: endpoint)
         components?.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
         guard let url = components?.url else { return nil }
         for attempt in 0..<attempts {
+            if Task.isCancelled { return nil }
             var request = URLRequest(url: url)
-            request.timeoutInterval = 18
+            request.timeoutInterval = 10
             request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
             request.setValue("https://music.gdstudio.xyz/", forHTTPHeaderField: "Referer")
             if let (data, response) = try? await URLSession.shared.data(for: request),
@@ -60,7 +73,7 @@ enum BuiltInMusicSources {
                 return data
             }
             if attempt < attempts - 1 {
-                try? await Task.sleep(nanoseconds: 900_000_000)
+                try? await Task.sleep(nanoseconds: 250_000_000)
             }
         }
         return nil
@@ -98,7 +111,8 @@ enum BuiltInMusicSources {
             best = (score, id)
         }
         guard let best else { return nil }
-        for br in ["320", "740", "192", "128"] {
+        for br in ["320", "128"] {
+            if Task.isCancelled { return nil }
             guard let data = await gdRequest(endpoint: endpoint, ["types": "url", "source": "joox", "id": best.id, "br": br]),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let urlString = json["url"] as? String, !urlString.isEmpty,
@@ -112,6 +126,7 @@ enum BuiltInMusicSources {
         guard song.source == .netease, !song.sourceId.isEmpty else { return nil }
         let endpoint = SourceConfigStore.endpoint(for: "gd-netease", fallback: "https://music-api.gdstudio.xyz/api.php")
         for br in ["320", "128"] {
+            if Task.isCancelled { return nil }
             guard let data = await gdRequest(endpoint: endpoint, ["types": "url", "source": "netease", "id": song.sourceId, "br": br]),
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let urlString = json["url"] as? String, !urlString.isEmpty,
@@ -179,7 +194,8 @@ enum BuiltInMusicSources {
             candidates.append((score, mid, interval))
         }
         candidates.sort { $0.score > $1.score }
-        for candidate in candidates.prefix(4) {
+        for candidate in candidates.prefix(2) {
+            if Task.isCancelled { return nil }
             let payload: [String: Any] = [
                 "req_0": [
                     "module": "vkey.GetVkeyServer",
@@ -312,7 +328,7 @@ enum BuiltInMusicSources {
         guard expectedDuration > 30 else { return true }
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
-        request.timeoutInterval = 10
+        request.timeoutInterval = 8
         request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
         request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
         guard let (_, response) = try? await URLSession.shared.data(for: request),
