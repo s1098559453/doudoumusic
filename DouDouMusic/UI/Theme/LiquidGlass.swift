@@ -77,28 +77,34 @@ struct AppBackground: View {
     @State private var drifting = false
 
     var body: some View {
-        ZStack {
-            Theme.background
-            Circle()
-                .fill(Theme.accent.opacity(0.55))
-                .frame(width: 440, height: 440)
-                .blur(radius: 110)
-                .offset(x: drifting ? -140 : 110, y: drifting ? -280 : -200)
-            Circle()
-                .fill(Theme.accent2.opacity(0.42))
-                .frame(width: 400, height: 400)
-                .blur(radius: 120)
-                .offset(x: drifting ? 160 : -120, y: drifting ? 300 : 200)
-            Circle()
-                .fill(Theme.accent3.opacity(0.26))
-                .frame(width: 360, height: 360)
-                .blur(radius: 130)
-                .offset(x: drifting ? -80 : 130, y: drifting ? 140 : 420)
-            LinearGradient(
-                colors: [Color.black.opacity(0.25), Color.clear, Color.black.opacity(0.35)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+        GeometryReader { geometry in
+            let w = geometry.size.width
+            let h = geometry.size.height
+            ZStack {
+                Theme.background
+                Circle()
+                    .fill(Theme.accent.opacity(0.55))
+                    .frame(width: min(440, max(w, 320)), height: min(440, max(w, 320)))
+                    .blur(radius: 110)
+                    .offset(x: drifting ? -140 : 110, y: drifting ? -280 : -200)
+                Circle()
+                    .fill(Theme.accent2.opacity(0.42))
+                    .frame(width: min(400, max(w, 320)), height: min(400, max(w, 320)))
+                    .blur(radius: 120)
+                    .offset(x: drifting ? 160 : -120, y: drifting ? 300 : 200)
+                Circle()
+                    .fill(Theme.accent3.opacity(0.26))
+                    .frame(width: min(360, max(w, 320)), height: min(360, max(w, 320)))
+                    .blur(radius: 130)
+                    .offset(x: drifting ? -80 : 130, y: drifting ? 140 : 420)
+                LinearGradient(
+                    colors: [Color.black.opacity(0.25), Color.clear, Color.black.opacity(0.35)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .frame(width: w, height: h)
+            .clipped()
         }
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 10).repeatForever(autoreverses: true), value: drifting)
