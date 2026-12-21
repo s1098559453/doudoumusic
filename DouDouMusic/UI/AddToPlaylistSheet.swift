@@ -36,7 +36,7 @@ struct AddToPlaylistSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("完成") { dismiss() }
-                        .fontWeight(.semibold)
+                    .font(.body.weight(.semibold))
                 }
             }
         }
@@ -65,7 +65,7 @@ struct AddToPlaylistSheet: View {
 
     private var newPlaylistRow: some View {
         HStack(spacing: 8) {
-            TextField("", text: $newName, prompt: Text("新建歌单名称").foregroundStyle(.white.opacity(0.4)))
+            TextField("", text: $newName, prompt: Text("新建歌单名称").foregroundColor(.white.opacity(0.4)))
                 .font(.subheadline)
                 .foregroundStyle(.white)
                 .autocorrectionDisabled()

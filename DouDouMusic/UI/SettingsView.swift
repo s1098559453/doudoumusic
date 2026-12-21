@@ -63,7 +63,7 @@ struct SettingsView: View {
             .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                     Button("完成") { dismiss() }
-                        .fontWeight(.semibold)
+                        .font(.body.weight(.semibold))
                 }
             }
         }

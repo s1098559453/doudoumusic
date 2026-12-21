@@ -28,7 +28,7 @@ struct SearchView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 14)
             }
-            .scrollDismissesKeyboard(.interactively)
+                .compatScrollDismissesKeyboard()
             .withMiniPlayer()
         }
         .onDisappear {
@@ -52,7 +52,7 @@ struct SearchView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.55))
-            TextField("", text: $query, prompt: Text("搜索歌曲、歌手、专辑").foregroundStyle(.white.opacity(0.4)))
+            TextField("", text: $query, prompt: Text("搜索歌曲、歌手、专辑").foregroundColor(.white.opacity(0.4)))
                 .font(.subheadline)
                 .foregroundStyle(.white)
                 .focused($searchFocused)

@@ -55,4 +55,14 @@ extension View {
             self
         }
     }
+
+    /// iOS 16+ 滑动收起键盘；iOS 15 保持默认行为
+    @ViewBuilder
+    func compatScrollDismissesKeyboard() -> some View {
+        if #available(iOS 16.0, *) {
+            self.scrollDismissesKeyboard(.interactively)
+        } else {
+            self
+        }
+    }
 }
