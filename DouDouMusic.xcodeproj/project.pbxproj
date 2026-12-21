@@ -27,6 +27,7 @@
 		751F77AFB4B61313F86569BC /* SourceUpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD64251C30F59B7B639180C4 /* SourceUpdateManager.swift */; };
 		DFD2BC645B3A984318E29652 /* AddToPlaylistSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */; };
 		C2D300E6F2ACB27FBD151268 /* ChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBB7F7165AC23492500D27EB /* ChartsView.swift */; };
+		45DAD8D6FD5E9756E89FC681 /* Compat.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3F6F1A1CF7074D36FD7988 /* Compat.swift */; };
 		A13E9C259CD6CF12FA8AD358 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11F368E3F086EA34931D584 /* Components.swift */; };
 		349F44EEB367A63DFF70945B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DFFC707A21731D89430D56 /* HomeView.swift */; };
 		0CE0785ED5A7290F43F64C7A /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FD03750B393E745F60EA80 /* LibraryView.swift */; };
@@ -67,6 +68,7 @@
 		BD64251C30F59B7B639180C4 /* SourceUpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SourceUpdateManager.swift"; sourceTree = "<group>"; };
 		587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AddToPlaylistSheet.swift"; sourceTree = "<group>"; };
 		BBB7F7165AC23492500D27EB /* ChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ChartsView.swift"; sourceTree = "<group>"; };
+		CA3F6F1A1CF7074D36FD7988 /* Compat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Compat.swift"; sourceTree = "<group>"; };
 		B11F368E3F086EA34931D584 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Components.swift"; sourceTree = "<group>"; };
 		E5DFFC707A21731D89430D56 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HomeView.swift"; sourceTree = "<group>"; };
 		24FD03750B393E745F60EA80 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LibraryView.swift"; sourceTree = "<group>"; };
@@ -185,6 +187,7 @@
 				CE756163F833A6C6027F3D25 /* Theme */,
 				587FE55196647B57B05411BA /* AddToPlaylistSheet.swift */,
 				BBB7F7165AC23492500D27EB /* ChartsView.swift */,
+				CA3F6F1A1CF7074D36FD7988 /* Compat.swift */,
 				E5DFFC707A21731D89430D56 /* HomeView.swift */,
 				24FD03750B393E745F60EA80 /* LibraryView.swift */,
 				9E1EE89DE3AB8778B10453EA /* MiniPlayerBar.swift */,
@@ -306,6 +309,7 @@
 				751F77AFB4B61313F86569BC /* SourceUpdateManager.swift in Sources */,
 				DFD2BC645B3A984318E29652 /* AddToPlaylistSheet.swift in Sources */,
 				C2D300E6F2ACB27FBD151268 /* ChartsView.swift in Sources */,
+				45DAD8D6FD5E9756E89FC681 /* Compat.swift in Sources */,
 				A13E9C259CD6CF12FA8AD358 /* Components.swift in Sources */,
 				349F44EEB367A63DFF70945B /* HomeView.swift in Sources */,
 				0CE0785ED5A7290F43F64C7A /* LibraryView.swift in Sources */,

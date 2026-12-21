@@ -65,7 +65,7 @@ struct NowPlayingView: View {
         )
         .interactiveDismissDisabled(true)
         .sheet(isPresented: $app.showQueue) {
-            QueueView().presentationDetents([.medium, .large])
+            QueueView().compatSheetDetents()
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .sheet(item: $addToPlaylistSong) { song in
@@ -74,7 +74,7 @@ struct NowPlayingView: View {
         .onAppear {
             updateAmbient(player.isPlaying)
         }
-        .onChange(of: player.isPlaying) { _, playing in
+        .onChange(of: player.isPlaying) { playing in
             updateAmbient(playing)
         }
     }
@@ -536,7 +536,7 @@ private struct NowPlayingLyricsPanel: View {
                             endPoint: .bottom
                         )
                     }
-                    .onChange(of: currentIndex) { _, newValue in
+                    .onChange(of: currentIndex) { newValue in
                         guard lyrics.indices.contains(newValue) else { return }
                         withAnimation(.easeInOut(duration: 0.4)) {
                             proxy.scrollTo("lyric-\(lyrics[newValue].id)", anchor: .center)
@@ -552,7 +552,7 @@ private struct NowPlayingLyricsPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { updatePulse(isPlaying) }
-        .onChange(of: isPlaying) { _, playing in updatePulse(playing) }
+        .onChange(of: isPlaying) { playing in updatePulse(playing) }
     }
 
     private func updatePulse(_ playing: Bool) {

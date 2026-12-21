@@ -108,6 +108,7 @@ struct AppBackground: View {
 }
 
 /// 三段式自动换行布局（热门搜索、搜索历史用）
+@available(iOS 16.0, *)
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 

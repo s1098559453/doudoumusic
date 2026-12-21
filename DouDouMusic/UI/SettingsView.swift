@@ -39,7 +39,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 AppBackground()
                 ScrollView {
@@ -61,7 +61,7 @@ struct SettingsView: View {
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                    ToolbarItem(placement: .navigationBarTrailing) {
                     Button("完成") { dismiss() }
                         .fontWeight(.semibold)
                 }

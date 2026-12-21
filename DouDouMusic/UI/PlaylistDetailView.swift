@@ -51,9 +51,9 @@ struct PlaylistDetailView: View {
         }
         .navigationTitle(playlist?.name ?? "歌单")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .navigationBarHidden(false)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button {
                         renameText = playlist?.name ?? ""

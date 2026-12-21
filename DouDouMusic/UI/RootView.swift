@@ -44,7 +44,7 @@ struct RootView: View {
                 app.showNowPlaying = player.current != nil
             }
         }
-        .onChange(of: player.current?.id) { _, _ in
+        .onChange(of: player.current?.id) { _ in
             if let song = player.current {
                 library.recordPlay(song)
             }

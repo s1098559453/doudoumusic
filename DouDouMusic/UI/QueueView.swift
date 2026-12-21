@@ -5,7 +5,7 @@ struct QueueView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 AppBackground()
                 ScrollViewReader { proxy in
@@ -38,7 +38,7 @@ struct QueueView: View {
             .navigationTitle("播放队列")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("完成") { dismiss() }
                         .fontWeight(.semibold)
                 }

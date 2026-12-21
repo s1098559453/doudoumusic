@@ -9,7 +9,7 @@ struct LibraryView: View {
     @State private var newPlaylistName = ""
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 AppBackground()
                 ScrollView {
@@ -26,7 +26,7 @@ struct LibraryView: View {
                 }
                 .withMiniPlayer()
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .navigationBarHidden(true)
         }
         .alert("新建歌单", isPresented: $showCreateAlert) {
             TextField("歌单名称", text: $newPlaylistName)

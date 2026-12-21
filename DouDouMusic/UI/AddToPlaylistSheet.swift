@@ -12,7 +12,7 @@ struct AddToPlaylistSheet: View {
     @State private var errorText: String?
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 AppBackground()
                 ScrollView {
@@ -34,7 +34,7 @@ struct AddToPlaylistSheet: View {
             .navigationTitle("添加到歌单")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("完成") { dismiss() }
                         .fontWeight(.semibold)
                 }

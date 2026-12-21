@@ -62,7 +62,7 @@ struct NetEasePlaylistView: View {
         }
         .navigationTitle("风格歌单")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(.visible, for: .navigationBar)
+        .navigationBarHidden(false)
         .preferredColorScheme(.dark)
         .task { await load() }
     }

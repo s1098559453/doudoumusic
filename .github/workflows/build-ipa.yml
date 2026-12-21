@@ -69,12 +69,32 @@ jobs:
         run: |
           cp build/DouDouMusic-unsigned.ipa "build/DouDouMusic-${{ steps.ver.outputs.version }}-unsigned.ipa"
 
+      - name: Archive iOS 15 build (deployment target 15.0)
+        working-directory: ${{ steps.locate.outputs.root }}
+        run: |
+          set -e
+          xcodebuild -project DouDouMusic.xcodeproj -scheme DouDouMusic -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/ios15/DouDouMusic.xcarchive \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO archive
+
+      - name: Package iOS 15 unsigned IPA
+        working-directory: ${{ steps.locate.outputs.root }}
+        run: |
+          set -e
+          V="${{ steps.ver.outputs.version }}"
+          mkdir -p build/ios15/Payload
+          cp -R build/ios15/DouDouMusic.xcarchive/Products/Applications/DouDouMusic.app build/ios15/Payload/
+          (cd build/ios15 && zip -qry "../DouDouMusic-$V-ios15-unsigned.ipa" Payload)
+          ls -lh "build/DouDouMusic-$V-ios15-unsigned.ipa"
+
       - uses: actions/upload-artifact@v4
         with:
           name: DouDouMusic-unsigned-${{ steps.ver.outputs.version }}
           path: |
             ${{ steps.locate.outputs.root }}/build/DouDouMusic-unsigned.ipa
             ${{ steps.locate.outputs.root }}/build/DouDouMusic-${{ steps.ver.outputs.version }}-unsigned.ipa
+            ${{ steps.locate.outputs.root }}/build/DouDouMusic-${{ steps.ver.outputs.version }}-ios15-unsigned.ipa
 
       # 更新仓库根目录的源码 zip（手机端只用 zip 布局时，保持最新）
       - name: Refresh source zip in repo root (zip layout only)
@@ -102,10 +122,11 @@ jobs:
           V="${{ steps.ver.outputs.version }}"
           TAG="v$V"
           IPA="build/DouDouMusic-$V-unsigned.ipa"
+          IPA15="build/DouDouMusic-$V-ios15-unsigned.ipa"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$IPA" --clobber
+            gh release upload "$TAG" "$IPA" "$IPA15" --clobber
           else
-            gh release create "$TAG" "$IPA" \
+            gh release create "$TAG" "$IPA" "$IPA15" \
               --title "豆豆音乐 v$V" \
               --notes "豆豆音乐 v$V（未签名 IPA，用自签工具重签后安装）
 

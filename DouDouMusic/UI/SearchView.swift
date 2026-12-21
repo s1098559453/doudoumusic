@@ -60,7 +60,7 @@ struct SearchView: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .onSubmit { submitSearch() }
-                .onChange(of: query) { _, newValue in scheduleSearch(newValue) }
+                .onChange(of: query) { newValue in scheduleSearch(newValue) }
             if !query.isEmpty {
                 Button {
                     searchTask?.cancel()
@@ -132,7 +132,7 @@ struct SearchView: View {
     private var hotWordSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "热门搜索")
-            FlowLayout(spacing: 10) {
+            CompatFlowLayout(spacing: 10) {
                 ForEach(hotWords, id: \.self) { word in
                     Button {
                         query = word
@@ -159,7 +159,7 @@ struct SearchView: View {
                 SectionTitle(title: "搜索历史", actionTitle: "清空", action: {
                     library.clearSearchHistory()
                 })
-                FlowLayout(spacing: 10) {
+            CompatFlowLayout(spacing: 10) {
                     ForEach(library.searchHistory, id: \.self) { word in
                         Button {
                             query = word

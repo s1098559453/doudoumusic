@@ -15,7 +15,7 @@ struct HomeView: View {
     @State private var styleError: String?
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             ZStack {
                 AppBackground()
                 ScrollView {
@@ -39,10 +39,7 @@ struct HomeView: View {
                 }
                 .withMiniPlayer()
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: NetEasePlaylist.self) { playlist in
-                NetEasePlaylistView(playlist: playlist)
-            }
+            .navigationBarHidden(true)
         }
         .task {
             if hotSongs.isEmpty { await loadHot() }
@@ -162,7 +159,9 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(stylePlaylists) { playlist in
-                            NavigationLink(value: playlist) {
+                            NavigationLink {
+                                NetEasePlaylistView(playlist: playlist)
+                            } label: {
                                 stylePlaylistCard(playlist)
                             }
                             .buttonStyle(PressableButtonStyle())
