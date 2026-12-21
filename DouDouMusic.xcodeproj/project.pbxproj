@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		E9B8AD70D94171CF8F129BBF /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F5139743B9C745A96223949 /* AppState.swift */; };
 		4688C6A7248C8A79F7E4A383 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 27289D3B3F18B2C9FBD714BA /* Assets.xcassets */; };
+		6432627193D94333F1FA4032 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A120F8DD9E0CE2100C53434 /* CarPlaySceneDelegate.swift */; };
 		E5EDADD0E8497CC90E5BE195 /* DouDouMusicApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBF68723213D3D16686787A /* DouDouMusicApp.swift */; };
 		792C5D4A940E12B309023632 /* Playlist.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224D4FC1B07E949E25FFEEA7 /* Playlist.swift */; };
 		0B6396B2B2F80D5D3E062B57 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = 730842A908F58E8A3C394B32 /* Song.swift */; };
@@ -46,6 +47,8 @@
 		B3CE52D1E3A18158E5DCB6E5 /* DouDouMusic.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DouDouMusic.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1F5139743B9C745A96223949 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppState.swift"; sourceTree = "<group>"; };
 		27289D3B3F18B2C9FBD714BA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		4A120F8DD9E0CE2100C53434 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CarPlaySceneDelegate.swift"; sourceTree = "<group>"; };
+		6AF8486F2B1C0FBF92E79CC8 /* DouDouMusic.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text; path = "DouDouMusic.entitlements"; sourceTree = "<group>"; };
 		2CBF68723213D3D16686787A /* DouDouMusicApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DouDouMusicApp.swift"; sourceTree = "<group>"; };
 		D9EA5E6E6AB30EF256A011DC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
 		224D4FC1B07E949E25FFEEA7 /* Playlist.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Playlist.swift"; sourceTree = "<group>"; };
@@ -111,11 +114,13 @@
 			isa = PBXGroup;
 			children = (
 				5557B247ABE1335B338236C1 /* App */,
+				2BF72A8574D57650FAC74BD6 /* CarPlay */,
 				5DC3E218BFA19DD4A1D3A211 /* Models */,
 				AAF89463661289DF269EA284 /* Player */,
 				6709E32A12D74C131BB01C0A /* Services */,
 				CEFE2F00987C9C46C712AE22 /* UI */,
 				27289D3B3F18B2C9FBD714BA /* Assets.xcassets */,
+				6AF8486F2B1C0FBF92E79CC8 /* DouDouMusic.entitlements */,
 				2CBF68723213D3D16686787A /* DouDouMusicApp.swift */,
 				D9EA5E6E6AB30EF256A011DC /* Info.plist */,
 			);
@@ -128,6 +133,14 @@
 				1F5139743B9C745A96223949 /* AppState.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		2BF72A8574D57650FAC74BD6 /* CarPlay */ = {
+			isa = PBXGroup;
+			children = (
+				4A120F8DD9E0CE2100C53434 /* CarPlaySceneDelegate.swift */,
+			);
+			path = CarPlay;
 			sourceTree = "<group>";
 		};
 		5DC3E218BFA19DD4A1D3A211 /* Models */ = {
@@ -275,6 +288,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E9B8AD70D94171CF8F129BBF /* AppState.swift in Sources */,
+				6432627193D94333F1FA4032 /* CarPlaySceneDelegate.swift in Sources */,
 				E5EDADD0E8497CC90E5BE195 /* DouDouMusicApp.swift in Sources */,
 				792C5D4A940E12B309023632 /* Playlist.swift in Sources */,
 				0B6396B2B2F80D5D3E062B57 /* Song.swift in Sources */,
@@ -434,6 +448,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = DouDouMusic/DouDouMusic.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
@@ -444,7 +459,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.3;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -461,6 +476,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = DouDouMusic/DouDouMusic.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
@@ -471,7 +487,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.3;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(DOUDOU_BUNDLE_ID)";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

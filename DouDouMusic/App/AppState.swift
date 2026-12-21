@@ -11,6 +11,8 @@ enum RootTab: Hashable {
 /// 全局 UI 状态 + 持有 LibraryStore / PlayerEngine / DownloadManager
 @MainActor
 final class AppState: ObservableObject {
+    static let shared = AppState()
+
     @Published var selectedTab: RootTab = .home
     @Published var selectedChartID: Int = NetEaseAPI.charts[0].id
     @Published var showNowPlaying = false

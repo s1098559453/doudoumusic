@@ -121,6 +121,7 @@ jobs:
           - v1.7.0：内置音源增加远程配置更新与健康检测（失效自动提示 / 可更新 endpoint）；修复下载请求头与超时；继续强化 Now Playing 归属
           - v1.7.1：下载失败自动重试并开放「文件」App 共享目录；Now Playing 起播后延迟二次声明与每秒会话激活
           - v1.7.2：内置音源并发竞速（JOOX/QQ/GD 同时解析，先到先用）并缩短重试等待，减少起播等待；补充 Now Playing 资产地址与播放日期字段
-          - v1.7.3：新增落月API QQ 快速直链源（约 0.3 秒响应，试听自动丢弃）；缓存 JOOX 歌曲 ID 跳过重复搜索；GD 超时进一步缩短"
+          - v1.7.3：新增落月API QQ 快速直链源（约 0.3 秒响应，试听自动丢弃）；缓存 JOOX 歌曲 ID 跳过重复搜索；GD 超时进一步缩短
+          - v1.8.0：新增 CarPlay 车载场景支持（CPTemplateApplicationScene + CarPlaySceneDelegate + carplay-audio 权限声明），CarPlay 中可查看收藏/最近播放/歌单并播放；车辆界面需签名证书具备 CarPlay 音频权限"
           fi
           gh release view "$TAG" --json url -q .url

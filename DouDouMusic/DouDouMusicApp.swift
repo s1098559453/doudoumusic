@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct DouDouMusicApp: App {
-    @StateObject private var app = AppState()
+    @StateObject private var app = AppState.shared
     @StateObject private var importSource = ImportSourceManager()
     @StateObject private var sourceUpdate = SourceUpdateManager()
 

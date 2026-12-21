@@ -11,6 +11,7 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     SWIFT_STRICT_CONCURRENCY: minimal
+    CODE_SIGN_ENTITLEMENTS: DouDouMusic/DouDouMusic.entitlements
     DOUDOU_BUNDLE_ID: com.doudou.music
 targets:
   DouDouMusic:
@@ -31,7 +32,7 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         TARGETED_DEVICE_FAMILY: "1"
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
-        MARKETING_VERSION: "1.7.3"
+        MARKETING_VERSION: "1.8.0"
         CURRENT_PROJECT_VERSION: "1"
         ENABLE_PREVIEWS: YES
         SWIFT_EMIT_LOC_STRINGS: YES

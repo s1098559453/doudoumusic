@@ -70,6 +70,14 @@ def main():
     for required in ["CFBundleURLTypes", "doudoumusic"]:
         if required not in plist:
             errors.append(f"Info.plist missing {required}")
+    for required in ["CPTemplateApplicationSceneSessionRoleApplication", "CPTemplateApplicationScene", "CarPlaySceneDelegate"]:
+        if required not in plist:
+            errors.append(f"Info.plist missing CarPlay key {required}")
+    ent = os.path.join(SRC, "DouDouMusic.entitlements")
+    if not os.path.exists(ent):
+        errors.append("missing DouDouMusic.entitlements")
+    elif "com.apple.developer.carplay-audio" not in open(ent, encoding="utf-8").read():
+        errors.append("entitlements missing com.apple.developer.carplay-audio")
 
     if "com.apple.product-type.app-extension" in pbx:
         errors.append("widget extension target should be removed")
