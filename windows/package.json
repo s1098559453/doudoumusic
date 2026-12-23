@@ -1,0 +1,50 @@
+{
+  "name": "doudoumusic-desktop",
+  "version": "1.9.0",
+  "description": "豆豆音乐 Windows 版",
+  "main": "main.js",
+  "author": "曹逗逗",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.doudou.music.win",
+    "productName": "豆豆音乐",
+    "artifactName": "DouDouMusic-Setup-${version}-x64.exe",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "豆豆音乐",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

@@ -146,6 +146,7 @@ jobs:
           - v1.8.0：新增 CarPlay 车载场景支持（CPTemplateApplicationScene + CarPlaySceneDelegate + carplay-audio 权限声明），CarPlay 中可查看收藏/最近播放/歌单并播放；车辆界面需签名证书具备 CarPlay 音频权限
           - v1.8.1：修复 iOS 15 全界面左右被裁切（背景光斑固定 440pt 撑宽页面），背景改用 GeometryReader 约束到屏幕尺寸；同时发布 iOS 15 专用 IPA
           - v1.8.2：风格推荐歌单从 10 首扩充到最多 50 首（用 trackIds 批量拉取完整歌曲）
-          - v1.8.3：新增酷我（星海接口）内置原版音源，GD 音乐台异常时自动兜底；歌单/收藏/最近播放列表歌曲前显示数字序号"
+          - v1.8.3：新增酷我（星海接口）内置原版音源，GD 音乐台异常时自动兜底；歌单/收藏/最近播放列表歌曲前显示数字序号
+          - v1.9.0：新增安卓手机版 / 安卓 TV 版（Android 5.0+ 通用 APK，手机与 TV 同一套界面自动放大）与 Windows 版（Win7+ x64 安装包）；Android 与 Windows 版包含搜索、榜单、风格推荐、收藏、歌单、最近播放、后台播放与通知栏控制、下载 MP3，音源与 iOS 同一套兜底"
           fi
           gh release view "$TAG" --json url -q .url

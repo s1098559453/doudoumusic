@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>豆豆音乐</title>
+<style>
+:root{--bg:#0a0918;--lift:#15132c;--accent:#9b6cff;--accent2:#ff6fb5;--accent3:#4fd8ff;--text:#fff;}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:radial-gradient(1200px 700px at 80% 0%,rgba(155,108,255,.28),transparent 60%),radial-gradient(900px 600px at 10% 100%,rgba(255,111,181,.18),transparent 60%),var(--bg);color:#fff;font-family:"Microsoft YaHei UI","Segoe UI",sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+.hidden{display:none!important}
+.top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(10,9,24,.6);backdrop-filter:blur(16px);-webkit-app-region:drag}
+.top .brand{font-size:22px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,#fff,#ff9bd0);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.nav{display:flex;gap:8px;-webkit-app-region:no-drag}
+.nav button{padding:8px 16px;border-radius:20px;color:rgba(255,255,255,.7);font-size:14px}
+.nav button.active{background:rgba(255,255,255,.14);color:#fff}
+.searchbar{flex:1;max-width:480px;margin-left:auto;display:flex;gap:8px;-webkit-app-region:no-drag}
+.searchbar input{flex:1;height:38px;border-radius:19px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);padding:0 16px;outline:none}
+.searchbar input::placeholder{color:rgba(255,255,255,.35)}
+.btn{height:38px;padding:0 16px;border-radius:19px;background:rgba(255,255,255,.1);font-size:13px;font-weight:600}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn.primary{background:#fff;color:#1a1330}
+.btn.primary:hover{background:#efe9ff}
+.main{flex:1;display:flex;min-height:0}
+.side{width:190px;padding:16px 12px;border-right:1px solid rgba(255,255,255,.07);background:rgba(10,9,24,.35);overflow:auto}
+.side h3{font-size:12px;color:rgba(255,255,255,.45);margin:14px 8px 8px;letter-spacing:1px}
+.side button{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;font-size:14px;color:rgba(255,255,255,.78);margin-bottom:4px}
+.side button.active,.side button:hover{background:rgba(255,255,255,.11);color:#fff}
+.content{flex:1;overflow:auto;padding:20px 24px 30px}
+.section-title{display:flex;align-items:baseline;gap:10px;margin:6px 0 14px}
+.section-title h2{margin:0;font-size:19px}
+.section-title span{font-size:12px;color:rgba(255,255,255,.45)}
+.cards{display:flex;gap:14px;flex-wrap:wrap}
+.card{width:150px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:10px;transition:.15s}
+.card:hover{background:rgba(255,255,255,.1);transform:translateY(-2px)}
+.card img{width:128px;height:128px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,#9b6cff,#ff6fb5)}
+.card .name{font-size:13px;font-weight:600;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .sub{font-size:11px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{padding:7px 14px;border-radius:18px;background:rgba(255,255,255,.09);font-size:13px}
+.chip.active{background:#fff;color:#1a1330;font-weight:600}
+.songlist{display:flex;flex-direction:column;gap:2px}
+.song{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px}
+.song:hover{background:rgba(255,255,255,.07)}
+.song.playing{background:rgba(79,216,255,.1)}
+.song .num{width:26px;text-align:center;font-weight:700;color:rgba(255,255,255,.45);font-size:13px}
+.song .num.top{color:var(--accent2)}
+.song img.cover{width:42px;height:42px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,#9b6cff,#ff6fb5)}
+.song .meta{flex:1;min-width:0}
+.song .title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .artist{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .dur{font-size:12px;color:rgba(255,255,255,.42);min-width:42px;text-align:right}
+.song .icon{width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.65);font-size:15px}
+.song .icon:hover{background:rgba(255,255,255,.12);color:#fff}
+.song .icon.done{color:#3ddc84}
+.song .icon.fail{color:var(--accent2)}
+.player{height:96px;border-top:1px solid rgba(255,255,255,.1);background:rgba(10,9,24,.92);display:flex;align-items:center;gap:16px;padding:0 20px;backdrop-filter:blur(20px)}
+.player .cover{width:62px;height:62px;border-radius:12px;object-fit:cover;background:linear-gradient(135deg,#9b6cff,#ff6fb5)}
+.player .info{width:180px;min-width:120px}
+.player .info .t{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .info .a{font-size:12px;color:rgba(255,255,255,.5);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .center{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.player .controls{display:flex;align-items:center;gap:18px}
+.player .controls button{font-size:18px;width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center}
+.player .controls button:hover{background:rgba(255,255,255,.1)}
+.player .controls .play{width:46px;height:46px;border-radius:23px;background:#fff;color:#1a1330;font-size:18px}
+.player .progress{display:flex;align-items:center;gap:10px;width:100%;max-width:620px}
+.player .progress span{font-size:11px;color:rgba(255,255,255,.55);min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.2);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;cursor:pointer}
+.player .right{display:flex;align-items:center;gap:12px}
+.player .right .dir{font-size:11px;color:rgba(255,255,255,.4);max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;font-size:10px;color:var(--accent2);border:1px solid rgba(255,111,181,.6);border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px}
+.empty{color:rgba(255,255,255,.45);font-size:14px;padding:30px 0;text-align:center}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:10px 18px;border-radius:20px;font-size:13px;z-index:20;border:1px solid rgba(255,255,255,.14)}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:30}
+.modal{width:380px;max-height:70vh;overflow:auto;background:#191631;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px}
+.modal h3{margin:0 0 12px;font-size:16px}
+.modal .row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px}
+.modal .row:hover{background:rgba(255,255,255,.08)}
+.modal .row input{flex:1;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);padding:0 10px;outline:none}
+.dl-progress{font-size:11px;color:var(--accent3);min-width:42px;text-align:right}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">豆豆音乐</div>
+  <nav class="nav" id="nav">
+    <button data-page="home" class="active">首页</button>
+    <button data-page="charts">榜单</button>
+    <button data-page="search">搜索</button>
+    <button data-page="library">我的</button>
+  </nav>
+  <div class="searchbar">
+    <input id="globalSearch" placeholder="搜索歌曲、歌手（回车搜索）">
+    <button class="btn" id="btnSearch">搜索</button>
+  </div>
+</header>
+<div class="main">
+  <aside class="side" id="side"></aside>
+  <main class="content" id="content"></main>
+</div>
+<footer class="player">
+  <img class="cover" id="pCover">
+  <div class="info"><div class="t" id="pTitle">未播放</div><div class="a" id="pArtist">选择一首歌开始</div></div>
+  <div class="center">
+    <div class="controls">
+      <button id="pPrev" title="上一首">⏮</button>
+      <button class="play" id="pPlay" title="播放/暂停">▶</button>
+      <button id="pNext" title="下一首">⏭</button>
+      <button id="pMode" title="循环模式">🔁</button>
+    </div>
+    <div class="progress">
+      <span id="pCur">0:00</span>
+      <input type="range" id="pSeek" value="0" min="0" max="100" step="0.1">
+      <span id="pDur">0:00</span>
+    </div>
+  </div>
+  <div class="right">
+    <button class="btn" id="btnDir" title="选择下载目录">下载目录</button>
+    <div class="dir" id="pDir"></div>
+  </div>
+</footer>
+<input type="file" id="jsPicker" accept=".js,.txt" style="display:none">
+<div id="toastHost"></div>
+<div id="modalHost"></div>
+<audio id="audio" preload="auto"></audio>
+<script src="app.js"></script>
+</body>
+</html>

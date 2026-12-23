@@ -5,3 +5,15 @@ xcuserdata/
 *.xcuserstate
 *.xcworkspace/xcuserdata/
 .DS_Store
+
+# Windows / Electron
+windows/node_modules/
+windows/dist/
+windows/build/*.tmp
+
+# Android
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/.idea/

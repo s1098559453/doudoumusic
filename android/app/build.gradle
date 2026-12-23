@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+}
+
+def versionNameVal = new File(rootProject.projectDir.parentFile, "VERSION").text.trim()
+def versionCodeVal = versionNameVal.replaceAll("[^0-9]", "").toInteger()
+
+android {
+    namespace 'com.doudou.music'
+    compileSdk 35
+    buildToolsVersion "35.0.0"
+    buildFeatures {
+        buildConfig true
+    }
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    defaultConfig {
+        applicationId "com.doudou.music"
+        minSdk 21
+        targetSdk 35
+        versionCode versionCodeVal
+        versionName versionNameVal
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    flavorDimensions "device"
+    productFlavors {
+        phone {
+            dimension "device"
+            buildConfigField "boolean", "TV_MODE", "false"
+        }
+        tv {
+            dimension "device"
+            applicationIdSuffix ".tv"
+            buildConfigField "boolean", "TV_MODE", "true"
+        }
+    }
+
+    signingConfigs {
+        doudou {
+            storeFile file("../../../tools/doudou.keystore")
+            storePassword "doudou123"
+            keyAlias "doudou"
+            keyPassword "doudou123"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.doudou
+        }
+        debug {
+            signingConfig signingConfigs.doudou
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    android.applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            def flavor = variant.flavorName == "tv" ? "-android-tv" : "-android"
+            outputFileName = "DouDouMusic-${versionNameVal}${flavor}.apk"
+        }
+    }
+}
+
