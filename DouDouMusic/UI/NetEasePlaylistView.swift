@@ -45,8 +45,8 @@ struct NetEasePlaylistView: View {
                         } else {
                             playAllButton(chart)
                             VStack(spacing: 2) {
-                                ForEach(chart.songs) { song in
-                                    SongRow(song: song, queue: chart.songs)
+                                ForEach(Array(chart.songs.enumerated()), id: \.element.id) { index, song in
+                                    SongRow(song: song, rank: index + 1, queue: chart.songs)
                                 }
                             }
                             .padding(.vertical, 6)

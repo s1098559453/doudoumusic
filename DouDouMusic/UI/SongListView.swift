@@ -43,8 +43,8 @@ struct SongListView: View {
                             .padding(.top, 60)
                     } else {
                         LazyVStack(spacing: 2) {
-                            ForEach(songs) { song in
-                                SongRow(song: song, queue: songs)
+                            ForEach(Array(songs.enumerated()), id: \.element.id) { index, song in
+                                SongRow(song: song, rank: index + 1, queue: songs)
                             }
                         }
                         .padding(.vertical, 6)

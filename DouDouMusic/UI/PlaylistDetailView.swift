@@ -27,8 +27,8 @@ struct PlaylistDetailView: View {
                         } else {
                             actionRow(playlist)
                             VStack(spacing: 2) {
-                                ForEach(playlist.songs) { song in
-                                    SongRow(song: song, queue: playlist.songs, onRemove: {
+                                ForEach(Array(playlist.songs.enumerated()), id: \.element.id) { index, song in
+                                    SongRow(song: song, rank: index + 1, queue: playlist.songs, onRemove: {
                                         library.remove(song, from: playlistID)
                                     })
                                 }

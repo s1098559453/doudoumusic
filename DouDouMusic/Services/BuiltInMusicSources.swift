@@ -11,6 +11,7 @@ struct BuiltInSourceInfo: Identifiable, Hashable {
 enum BuiltInMusicSources {
     static let all: [BuiltInSourceInfo] = [
         BuiltInSourceInfo(id: "joox", name: "JOOX（GD音乐台）", detail: "按歌名+歌手搜索原版，320K 优先"),
+        BuiltInSourceInfo(id: "nxkw", name: "酷我（星海接口）", detail: "酷我原版直链，不依赖 GD 音乐台"),
         BuiltInSourceInfo(id: "vkeysqq", name: "QQ音乐（落月API）", detail: "直链接口，约 0.3 秒返回；试听自动丢弃"),
         BuiltInSourceInfo(id: "qq", name: "QQ音乐（内置）", detail: "QQ 搜索 + vkey 直链，原版匹配"),
         BuiltInSourceInfo(id: "gd-netease", name: "GD音乐台（网易云曲库）", detail: "GD 音乐台聚合接口，原版直链"),
@@ -35,6 +36,12 @@ enum BuiltInMusicSources {
             if SourceConfigStore.isEnabled("vkeysqq") {
                 group.addTask {
                     guard let url = await Self.resolveVkeysQQ(song: song) else { return nil }
+                    return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
+                }
+            }
+            if SourceConfigStore.isEnabled("nxkw") {
+                group.addTask {
+                    guard let url = await Self.resolveNXKuwo(song: song) else { return nil }
                     return await Self.isFullLength(url, expectedDuration: song.duration) ? url : nil
                 }
             }
@@ -291,6 +298,67 @@ enum BuiltInMusicSources {
 
     // MARK: - 落月 API（QQ 音乐快速直链）
 
+    private static func resolveNXKuwo(song: Song) async -> URL? {
+        let keyword = "\(song.title) \(primaryArtist(song.artist))".trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !keyword.isEmpty else { return nil }
+        let endpoint = SourceConfigStore.endpoint(for: "nxkw", fallback: "http://music.nxinxz.com/kw.php")
+        let candidates = (try? await KuwoAPI.search(keyword, limit: 12)) ?? []
+        let targetTitle = normalize(song.title)
+        let targetArtist = normalize(primaryArtist(song.artist))
+        let variantWords = ["伴奏", "ktv", "纯音乐", "铃声", "翻唱", "cover", "dj", "remix", "现场", "live", "片段", "试听", "女声版", "男声版", "加速", "降调", "钢琴", "吉他"]
+        var best: (score: Int, rid: String)?
+        for candidate in candidates {
+            let candidateTitle = normalize(candidate.title)
+            guard candidateTitle == targetTitle || candidateTitle.contains(targetTitle) || targetTitle.contains(candidateTitle) else { continue }
+            if !targetArtist.isEmpty {
+                let candidateArtist = normalize(primaryArtist(candidate.artist))
+                guard candidateArtist.contains(targetArtist) || targetArtist.contains(candidateArtist) else { continue }
+            }
+            let lower = "\(candidate.title) \(candidate.album)".lowercased()
+            if variantWords.contains(where: { lower.contains($0) && !song.title.lowercased().contains($0) }) { continue }
+            var score = candidateTitle == targetTitle ? 100 : 60
+            if !targetArtist.isEmpty { score += 50 }
+            if song.duration > 0, candidate.duration > 0 {
+                let diff = abs(candidate.duration - song.duration)
+                if diff <= 4 { score += 30 } else if diff <= 12 { score += 10 }
+            }
+            if let best, best.score >= score { continue }
+            best = (score, candidate.rid)
+        }
+        guard let best else { return nil }
+
+        for level in ["higher", "standard", "exhigh", "lossless"] {
+            if Task.isCancelled { return nil }
+            var components = URLComponents(string: endpoint)
+            components?.queryItems = [
+                URLQueryItem(name: "id", value: best.rid),
+                URLQueryItem(name: "level", value: level),
+                URLQueryItem(name: "type", value: "mp3"),
+            ]
+            guard let url = components?.url else { continue }
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 10
+            request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+            request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+            guard let (_, response) = try? await URLSession.shared.data(for: request),
+                  let http = response as? HTTPURLResponse,
+                  (200...299).contains(http.statusCode) else { continue }
+            var total: Int64?
+            if let range = http.value(forHTTPHeaderField: "Content-Range") {
+                total = Int64(range.split(separator: "/").last ?? "")
+            } else if let length = http.value(forHTTPHeaderField: "Content-Length") {
+                total = Int64(length)
+            }
+            if let total, song.duration > 30, Double(total) < song.duration * 8_000 { continue }
+            let finalURL = http.url ?? url
+            if let normalized = HTTPClient.normalizeURL(finalURL.absoluteString) {
+                return normalized
+            }
+            return finalURL
+        }
+        return nil
+    }
+
     private static func resolveVkeysQQ(song: Song) async -> URL? {
         let query = "\(song.title) \(primaryArtist(song.artist))".trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return nil }
@@ -368,6 +436,16 @@ enum BuiltInMusicSources {
             statuses.append(SourceHealthStatus(id: "vkeysqq", name: "QQ音乐（落月API）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（接口无响应）"))
         }
 
+        // 酷我（星海接口）
+        if !SourceConfigStore.isEnabled("nxkw") {
+            statuses.append(SourceHealthStatus(id: "nxkw", name: "酷我（星海接口）", ok: false, detail: "已在远程配置中禁用"))
+        } else {
+            let start = Date()
+            let ok = await probeNXKuwo()
+            let ms = Int(Date().timeIntervalSince(start) * 1000)
+            statuses.append(SourceHealthStatus(id: "nxkw", name: "酷我（星海接口）", ok: ok, detail: ok ? "正常 · \(ms) ms" : "异常（接口无响应或返回过短）"))
+        }
+
         // GD 音乐台 · 网易云曲库
         if !SourceConfigStore.isEnabled("gd-netease") {
             statuses.append(SourceHealthStatus(id: "gd-netease", name: "GD音乐台（网易云曲库）", ok: false, detail: "已在远程配置中禁用"))
@@ -437,6 +515,29 @@ enum BuiltInMusicSources {
               let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
         return (json["code"] as? NSNumber)?.intValue == 200 && json["data"] != nil
+    }
+
+    private static func probeNXKuwo() async -> Bool {
+        let endpoint = SourceConfigStore.endpoint(for: "nxkw", fallback: "http://music.nxinxz.com/kw.php")
+        var components = URLComponents(string: endpoint)
+        components?.queryItems = [
+            URLQueryItem(name: "id", value: "228908"),
+            URLQueryItem(name: "level", value: "higher"),
+            URLQueryItem(name: "type", value: "mp3"),
+        ]
+        guard let url = components?.url else { return false }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 10
+        request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        request.setValue(HTTPClient.mobileUA, forHTTPHeaderField: "User-Agent")
+        guard let (_, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse,
+              (200...299).contains(http.statusCode) else { return false }
+        if let range = http.value(forHTTPHeaderField: "Content-Range"),
+           let total = Int64(range.split(separator: "/").last ?? "") {
+            return total > 1_000_000
+        }
+        return true
     }
 
     private static func primaryArtist(_ artist: String) -> String {
