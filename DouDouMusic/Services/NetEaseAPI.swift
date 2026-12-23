@@ -114,12 +114,33 @@ enum NetEaseAPI {
         let json = try await fetchJSON(request)
         guard let playlist = json["playlist"] as? [String: Any] else { throw MusicError.parse }
         let tracks = playlist["tracks"] as? [[String: Any]] ?? []
+        var fullTracks = tracks
+        let trackIDs = (playlist["trackIds"] as? [[String: Any]] ?? [])
+            .compactMap { ($0["id"] as? NSNumber)?.intValue }
+            .prefix(limit)
+        if trackIDs.count > tracks.count {
+            let detailed = (try? await songDetails(ids: Array(trackIDs))) ?? []
+            if !detailed.isEmpty {
+                fullTracks = detailed
+            }
+        }
         return ChartData(
             name: playlist["name"] as? String ?? "",
             coverURL: HTTPClient.normalizeURL(playlist["coverImgUrl"] as? String ?? ""),
             summary: playlist["description"] as? String ?? "",
-            songs: tracks.compactMap(song(from:))
+            songs: fullTracks.prefix(limit).compactMap(song(from:))
         )
+    }
+
+    /// 用 trackIds 批量取完整歌曲信息（playlist/detail 默认只返回前 10 首 tracks）
+    private static func songDetails(ids: [Int]) async throws -> [[String: Any]] {
+        guard !ids.isEmpty else { return [] }
+        var components = URLComponents(string: "https://music.163.com/api/song/detail")
+        let idsString = "[" + ids.map(String.init).joined(separator: ",") + "]"
+        components?.queryItems = [URLQueryItem(name: "ids", value: idsString)]
+        guard let url = components?.url else { return [] }
+        let json = try await fetchJSON(baseRequest(url))
+        return json["songs"] as? [[String: Any]] ?? []
     }
 
     // MARK: - 歌词

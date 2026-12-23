@@ -144,6 +144,7 @@ jobs:
           - v1.7.2：内置音源并发竞速（JOOX/QQ/GD 同时解析，先到先用）并缩短重试等待，减少起播等待；补充 Now Playing 资产地址与播放日期字段
           - v1.7.3：新增落月API QQ 快速直链源（约 0.3 秒响应，试听自动丢弃）；缓存 JOOX 歌曲 ID 跳过重复搜索；GD 超时进一步缩短
           - v1.8.0：新增 CarPlay 车载场景支持（CPTemplateApplicationScene + CarPlaySceneDelegate + carplay-audio 权限声明），CarPlay 中可查看收藏/最近播放/歌单并播放；车辆界面需签名证书具备 CarPlay 音频权限
-          - v1.8.1：修复 iOS 15 全界面左右被裁切（背景光斑固定 440pt 撑宽页面），背景改用 GeometryReader 约束到屏幕尺寸；同时发布 iOS 15 专用 IPA"
+          - v1.8.1：修复 iOS 15 全界面左右被裁切（背景光斑固定 440pt 撑宽页面），背景改用 GeometryReader 约束到屏幕尺寸；同时发布 iOS 15 专用 IPA
+          - v1.8.2：风格推荐歌单从 10 首扩充到最多 50 首（用 trackIds 批量拉取完整歌曲）"
           fi
           gh release view "$TAG" --json url -q .url

@@ -118,7 +118,7 @@ struct NetEasePlaylistView: View {
         isLoading = true
         errorText = nil
         do {
-            let data = try await NetEaseAPI.chart(id: playlist.id, limit: 100)
+            let data = try await NetEaseAPI.chart(id: playlist.id, limit: 50)
             chart = data
         } catch {
             if chart == nil {
