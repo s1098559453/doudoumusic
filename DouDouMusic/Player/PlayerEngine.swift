@@ -264,7 +264,6 @@ final class PlayerEngine: NSObject, ObservableObject {
         currentTime = 0
         duration = song.duration
         isLoading = false
-        consecutiveFailures = 0
         if autoPlay {
             beginPlayback()
             isPlaying = true
@@ -319,11 +318,33 @@ final class PlayerEngine: NSObject, ObservableObject {
     private func handleFailure(song: Song) {
         guard current?.id == song.id else { return }
         consecutiveFailures += 1
+        if queue.count > 1 && consecutiveFailures < queue.count {
+            postNotice("《\(song.title)》暂无原版完整音源，自动播放下一首")
+            skipToNextAfterFailure()
+            return
+        }
         isLoading = false
         isPlaying = false
         player.pause()
         updateNowPlaying()
         postNotice("《\(song.title)》暂无原版完整音源，已暂停播放")
+        consecutiveFailures = 0
+    }
+
+    /// 当前歌曲解析或播放失败时跳到队列下一首（循环回绕，最多尝试完整个队列）
+    private func skipToNextAfterFailure() {
+        guard queue.count > 1 else { return }
+        if isShuffled && shuffleOrder.count == queue.count {
+            if let position = shuffleOrder.firstIndex(of: queueIndex), position + 1 < shuffleOrder.count {
+                queueIndex = shuffleOrder[position + 1]
+            } else {
+                rebuildShuffleOrder(puttingCurrentFirst: false)
+                queueIndex = shuffleOrder.first ?? 0
+            }
+        } else {
+            queueIndex = (queueIndex + 1) % queue.count
+        }
+        loadCurrent(autoPlay: true)
     }
 
     private func stopAtEnd() {
@@ -419,6 +440,7 @@ final class PlayerEngine: NSObject, ObservableObject {
     private func handleTimeControlChange(_ status: AVPlayer.TimeControlStatus) {
         switch status {
         case .playing:
+            consecutiveFailures = 0
             isPlaying = true
             updateNowPlaying()
         case .paused:
